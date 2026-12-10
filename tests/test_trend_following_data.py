@@ -412,5 +412,54 @@ class SGTrendComparisonTests(unittest.TestCase):
         self.assertEqual(result.index[-1], pd.Timestamp('2020-04-30'))
 
 
+class BenchmarkVolatilityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).resolve().parents[1] / '06_trend_models.ipynb'
+        notebook = json.loads(path.read_text())
+        cell = next(cell for cell in notebook['cells'] if cell['id'] == 'benchmark-volatility')
+        cls.env = {}
+        exec(''.join(cell['source']), cls.env)
+
+    def setUp(self):
+        self.env['VOLATILITY_TARGET'] = None
+        self.calendar = pd.bdate_range('2019-12-30', '2021-03-05')
+        equity = np.arange(len(self.calendar), dtype=float) / 10000
+        self.returns = pd.Series(equity, index=self.calendar)
+        self.date = pd.Timestamp('2021-01-04')
+
+    def test_equity_target_uses_prior_calendar_year(self):
+        calculate = self.env['get_volatility_target']
+        target = calculate([self.date], self.returns, self.calendar)
+        expected = self.returns.loc['2020-01-04':'2021-01-03'].std(ddof=1) * np.sqrt(252)
+        self.assertAlmostEqual(target.loc[self.date], expected)
+        changed = self.returns.copy()
+        changed.loc[self.date] = 100
+        self.assertEqual(calculate([self.date], changed, self.calendar).iloc[0], target.iloc[0])
+
+    def test_fixed_target_requires_no_equity_data_or_warmup(self):
+        calculate = self.env['get_volatility_target']
+        dates = pd.to_datetime(['2020-01-02', '2020-01-09'])
+        for value in (0.10, 0):
+            self.env['VOLATILITY_TARGET'] = value
+            np.testing.assert_allclose(calculate(dates), [value, value])
+
+    def test_missing_session_and_insufficient_history_are_unavailable(self):
+        calculate = self.env['get_volatility_target']
+        missing = self.returns.drop(pd.Timestamp('2020-05-12'))
+        target = calculate([pd.Timestamp('2020-12-31'), self.date], missing, self.calendar)
+        self.assertTrue(target.isna().all())
+
+    def test_invalid_target_or_calendar_is_rejected(self):
+        calculate = self.env['get_volatility_target']
+        for value in (-0.1, np.inf, np.nan, True, '10%'):
+            self.env['VOLATILITY_TARGET'] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'VOLATILITY_TARGET'):
+                calculate([self.date])
+        self.env['VOLATILITY_TARGET'] = None
+        with self.assertRaisesRegex(ValueError, 'Trading calendar'):
+            calculate([self.date], self.returns, self.calendar[::-1])
+
+
 if __name__ == "__main__":
     unittest.main()

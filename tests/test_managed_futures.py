@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = json.loads((ROOT / "03_pareto_superiority_90_60.ipynb").read_text())
 FUNCTIONS = {"gross_up_cta", "summary_metrics"}
 namespace = {"np": np, "pd": pd}
-exec("".join(NOTEBOOK["cells"][1]["source"]), namespace)
+parameters = next(cell for cell in NOTEBOOK["cells"]
+                  if cell["cell_type"] == "code" and "cta_management_fee =" in "".join(cell["source"]))
+exec("".join(parameters["source"]), namespace)
 for cell in NOTEBOOK["cells"]:
     if cell["cell_type"] == "code":
         tree = ast.parse("".join(cell["source"]))
