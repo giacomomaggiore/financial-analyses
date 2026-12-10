@@ -11,7 +11,7 @@ from helpers.download_managed_futures_data import aqr_returns, barclay_monthly_r
 from helpers.portfolio_implementation import rebalance_portfolio
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOK = json.loads((ROOT / "03_pareto_superiority_90_60.ipynb").read_text())
+NOTEBOOK = json.loads((ROOT / "03_PARETO_SUPERIORITY_90_60/01_main.ipynb").read_text())
 FUNCTIONS = {"gross_up_cta", "summary_metrics"}
 namespace = {"np": np, "pd": pd}
 parameters = next(cell for cell in NOTEBOOK["cells"]

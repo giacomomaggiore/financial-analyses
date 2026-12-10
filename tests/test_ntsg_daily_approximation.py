@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 
-PATH = Path(__file__).resolve().parents[1] / 'outputs/pareto_superiority_90_60/research_2026-11-09/daily_ntsg_approximation.py'
+PATH = Path(__file__).resolve().parents[1] / '03_PARETO_SUPERIORITY_90_60/OUTPUT/research_2026-11-09/daily_ntsg_approximation.py'
 spec = importlib.util.spec_from_file_location('ntsg_daily_approximation', PATH)
 model = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(model)

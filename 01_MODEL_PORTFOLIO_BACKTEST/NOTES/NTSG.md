@@ -1,6 +1,6 @@
 # NTSG Historical Proxy
 
-The current monthly comparison is governed by the [10 November 2026 assumption audit](realistic_backtest.md): a generic historical World/WGBI core followed by observed NTSG returns, with explicit investor execution costs. The URTH/BNDW files discussed below describe an earlier, separate proxy and are not the current notebook's historical input basket.
+Project 03's monthly comparison is governed by the [10 November 2026 assumption audit](../../03_PARETO_SUPERIORITY_90_60/NOTES/realistic_backtest.md): a generic historical World/WGBI core followed by observed NTSG returns, with explicit investor execution costs. The URTH/BNDW files discussed below describe an earlier, separate proxy and are not that notebook's historical input basket.
 
 ## Status
 

@@ -75,7 +75,7 @@ class PortfolioImplementationTests(unittest.TestCase):
             splice_actual_returns(proxy, pd.Series([0.1], index=self.dates[1:2]))
 
     def test_two_thirds_core_matches_sixty_forty_notionals(self):
-        notebook = json.loads((Path(__file__).resolve().parents[1] / "03_pareto_superiority_90_60.ipynb").read_text())
+        notebook = json.loads((Path(__file__).resolve().parents[1] / "03_PARETO_SUPERIORITY_90_60/01_main.ipynb").read_text())
         namespace = {}
         exec("".join(notebook["cells"][1]["source"]), namespace)
         self.assertAlmostEqual(namespace["core_weight"] * namespace["core_equity_weight"], 0.6)

@@ -1,33 +1,22 @@
 # Model Portfolio Analytics
 
-Personal financial analysis projects by [Giacomo Maggiore](https://giacomomaggiore.com).
+Independent research by [Giacomo Maggiore](https://giacomomaggiore.com). For personal interest only; not financial advice.
 
-Made for personal interest only. This is not financial advice.
+| Project | Start here |
+| --- | --- |
+| 01 — Model portfolio backtest | [Project guide](01_MODEL_PORTFOLIO_BACKTEST/01_readme.md) |
+| 02 — Model portfolio factor regression | [Project guide](02_MODEL_PORTFOLIO_FACTOR_REGRESSION/01_readme.md) |
+| 03 — Global 90/60 and managed futures | [Project guide](03_PARETO_SUPERIORITY_90_60/01_readme.md) |
+| 04 — Economics after AI | [Project guide](04_ECONOMICS_POST_AI/01_readme.md) |
+| 05 — Diversified futures trend following | [Project guide](05_TREND_FOLLOWING_FUTURES/01_readme.md) |
+| 06 — Comparing trend signals | [Project guide](06_TREND_MODELS/01_readme.md) |
 
-## 90/60 + managed futures
+Each project owns its `01_main.ipynb` (if it has one), `01_readme.md`, `OUTPUT/`, and supporting `NOTES/`. Read the project guide before running or changing the analysis. See [CLAUDE.md](CLAUDE.md) for research, logging, and agent rules.
 
-[The comparison notebook](03_pareto_superiority_90_60.ipynb) uses two-thirds in the global 90/60 core and one-third in managed futures, rebalanced quarterly. All source files, comparison dates, allocations, fees, drags, proxy boundaries and analysis windows are configured in cell 2; edit that cell and Run All. Comparison dates do not truncate source validation or historical CTA high-water marks. It includes USD and unhedged EUR comparisons, drawdowns, return distributions, and rolling correlation with equity bull/bear regimes.
+## Shared setup
 
-Refresh the public managed-futures inputs after installing [requirements](requirements.txt):
+Use one Python environment for all notebooks. Install the [analysis dependencies](requirements.txt) into it and select its Python kernel in VS Code or Jupyter. If prompted, install `ipykernel` in that same environment. Launch kernels from the repository root or the notebook's project folder. No project needs another notebook to run first.
 
-```bash
-python -m helpers.download_managed_futures_data
-python -m helpers.download_implementation_data
-```
+Local market data stays in `data/` (Git-ignored); reusable code stays in [helpers/](helpers/). Recover missing data using the owning project's instructions and review provenance before replacing snapshots. Store research papers and citations in [SOURCE/](SOURCE/README.md), not in `data/`.
 
-The default research sample starts in 2000 with SG CTA; AQR from 1985 and BTOP50 from 1987 remain optional extended-history inputs. Aggregate 2/20 gross-up is OFF by default and shown as a sensitivity. Observed NTSG, URTH, IGLO and DBMF returns replace synthetic sleeves when available, without a second TER. Entry and rebalance trading costs are modeled separately. A short all-observed ETF panel is displayed alongside the long hypothetical study.
-
-[The assumption audit](methodology/realistic_backtest.md) documents every configuration choice, product source, cost allowance and limitation. Mixed access to UCITS and US ETFs is assumed. No pre-1985 history or historical ETF investability is fabricated.
-
-## Futures trend-following data
-
-[Daily futures source research](insights/trend_following_futures.md) documents the guide's instrument universe, public sources, coverage, missing histories and backtesting limitations. Downloaded CSVs, the catalog and provenance manifests are in `data/trend_following_futures/` (locally ignored by Git).
-
-```bash
-python -m helpers.download_trend_following_data
-python -m helpers.download_trend_following_data --validate-only
-```
-
-Back-adjusted futures may be negative; the column name `adjusted_price` does not imply total return. Do not feed these series into the shared positive-only ETF loader or splice them to Yahoo continuations.
-
-Cheers!
+From the repository root, run `python -m unittest discover -s tests` to check Python helpers and notebook logic.

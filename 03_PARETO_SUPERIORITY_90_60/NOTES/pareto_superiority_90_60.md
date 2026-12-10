@@ -2,7 +2,7 @@
 
 ## 2026-11-10: configuration and product implementation audit
 
-The [current assumption record](../methodology/realistic_backtest.md) supersedes the historical parameter/result descriptions below for the active notebook. It documents mixed-market product access, two-thirds NTSG plus one-third DBMF, a 2000-start research panel, a separate all-observed ETF panel, current product fees only before inception, conservative CTA treatment without baseline gross-up, and self-financing investor execution costs. Earlier findings below remain dated research evidence, not assertions that the notebook still uses the original configurations.
+The [current assumption record](realistic_backtest.md) supersedes the historical parameter/result descriptions below for the active notebook. It documents mixed-market product access, two-thirds NTSG plus one-third DBMF, a 2000-start research panel, a separate all-observed ETF panel, current product fees only before inception, conservative CTA treatment without baseline gross-up, and self-financing investor execution costs. Earlier findings below remain dated research evidence, not assertions that the notebook still uses the original configurations.
 
 ## 2026-11-09: free long-history alternatives verified
 
@@ -73,13 +73,13 @@ Coverage, retrieval time, source URLs, transformations and limitations are in `d
 
 ## 2026-11-09 evening: supplemental NTSG replication research
 
-Research and downloads only: the notebook, its parameters and all previously existing price snapshots were left unchanged. New inputs are registered in [metadata](../data/metadata.csv). See the [supplemental manifest](../outputs/pareto_superiority_90_60/research_2026-11-09/manifest.json) for exact source URLs, coverage, transformations and limitations, and [validation results](../outputs/pareto_superiority_90_60/research_2026-11-09/validation.json) for checks and outstanding issues.
+Research and downloads only: the notebook, its parameters and all previously existing price snapshots were left unchanged. New inputs are registered in [metadata](../../data/metadata.csv). See the [supplemental manifest](../OUTPUT/research_2026-11-09/manifest.json) for exact source URLs, coverage, transformations and limitations, and [validation results](../OUTPUT/research_2026-11-09/validation.json) for checks and outstanding issues.
 
 ### Highest-priority improvement: validate against official NAV
 
 The public [WisdomTree product page](https://www.wisdomtree.com/ch/en/products/equities/wisdomtree-global-efficient-core-ucits-etf---usd-acc) provides View NAV History. Its public `/api/fund-history/54028991?view=navHistory` endpoint returned 507 daily observations, 2024-11-06 through 2026-11-06. Direct terminal requests returned 403; the ordinary browser same-origin request worked. The captured response is retained in the research sources directory.
 
-Saved [NTSG_NAV_USD_WISDOMTREE.CSV](../data/NTSG_NAV_USD_WISDOMTREE.CSV). This is the accumulating USD share-class NAV, already net of expenses: do not deduct TER or add distributions again. It is fund performance, not the underlying index. The published fund inception is 2024-11-05; do not invent an initial NAV for that date because this response starts on 2024-11-06.
+Saved [NTSG_NAV_USD_WISDOMTREE.CSV](../../data/NTSG_NAV_USD_WISDOMTREE.CSV). This is the accumulating USD share-class NAV, already net of expenses: do not deduct TER or add distributions again. It is fund performance, not the underlying index. The published fund inception is 2024-11-05; do not invent an initial NAV for that date because this response starts on 2024-11-06.
 
 Using each series' last available monthly observation, December 2024–August 2026 (21 monthly returns):
 
@@ -93,7 +93,7 @@ Valuation dates remain important. The last official August 2026 NAV is August 28
 
 ### Official current holdings resolve the eight-contract snapshot
 
-The public `/api/fund-holdings/54028991` endpoint returned 371 fund positions as of 2026-11-06, saved as [JSON](../outputs/pareto_superiority_90_60/research_2026-11-09/sources/ntsg_holdings_2026-11-06.json). The eight futures actually disclosed in this snapshot are:
+The public `/api/fund-holdings/54028991` endpoint returned 371 fund positions as of 2026-11-06, saved as [JSON](../OUTPUT/research_2026-11-09/sources/ntsg_holdings_2026-11-06.json). The eight futures actually disclosed in this snapshot are:
 
 | Market | Contract names | Bloomberg-style December 2026 tickers |
 | --- | --- | --- |
@@ -112,13 +112,13 @@ The [October 2025 methodology](https://www.wisdomtree.eu/-/media/eu-media-files/
 
 | New adjusted-price file | Currency | Saved daily coverage | Role |
 | --- | --- | --- | --- |
-| [SHY.CSV](../data/SHY.CSV) | USD | 2002-07-30–2026-11-06 | US short government bonds |
-| [TLT.CSV](../data/TLT.CSV) | USD | 2002-07-30–2026-11-06 | US long government bonds |
-| [EXHB.DE.CSV](../data/EXHB.DE.CSV) | EUR | 2008-01-02–2026-11-06 | German 1.5–2.5-year government bonds |
-| [EXHD.DE.CSV](../data/EXHD.DE.CSV) | EUR | 2008-01-02–2026-11-06 | German 5.5–10.5-year government bonds |
-| [EXX6.DE.CSV](../data/EXX6.DE.CSV) | EUR | 2008-01-02–2026-11-06 | German 10.5+-year government bonds |
-| [IGLT.L.CSV](../data/IGLT.L.CSV) | GBP | 2008-01-02–2026-11-06 | UK conventional gilts |
-| [2561.T.CSV](../data/2561.T.CSV) | JPY | 2020-02-26–2026-11-06 | Japanese government bonds |
+| [SHY.CSV](../../data/SHY.CSV) | USD | 2002-07-30–2026-11-06 | US short government bonds |
+| [TLT.CSV](../../data/TLT.CSV) | USD | 2002-07-30–2026-11-06 | US long government bonds |
+| [EXHB.DE.CSV](../../data/EXHB.DE.CSV) | EUR | 2008-01-02–2026-11-06 | German 1.5–2.5-year government bonds |
+| [EXHD.DE.CSV](../../data/EXHD.DE.CSV) | EUR | 2008-01-02–2026-11-06 | German 5.5–10.5-year government bonds |
+| [EXX6.DE.CSV](../../data/EXX6.DE.CSV) | EUR | 2008-01-02–2026-11-06 | German 10.5+-year government bonds |
+| [IGLT.L.CSV](../../data/IGLT.L.CSV) | GBP | 2008-01-02–2026-11-06 | UK conventional gilts |
+| [2561.T.CSV](../../data/2561.T.CSV) | JPY | 2020-02-26–2026-11-06 | Japanese government bonds |
 
 Existing IEF supplies the US intermediate sleeve; IWDA.L/URTH supply clearly imperfect developed-equity alternatives. These seven new ETF files use Yahoo's daily adjusted-close field, not unadjusted prices or max-monthly sampling. Saved daily coverage is not necessarily fund inception. Two pre-listing observations from 2561.T were explicitly excluded against the issuer's February 2020 launch/listing dates. Its current tax-inclusive management fee is 0.066%; it is not represented as a verified historical all-in cost schedule.
 
@@ -132,10 +132,10 @@ A transparent local-bond approximation can match the correct four countries and 
 
 | File | First level | Last level |
 | --- | --- | --- |
-| [SWINKELS_US_10Y_LOCAL_MONTHLY.CSV](../data/SWINKELS_US_10Y_LOCAL_MONTHLY.CSV) | 1946-12-31 | 2022-12-31 |
-| [SWINKELS_DE_10Y_LOCAL_MONTHLY.CSV](../data/SWINKELS_DE_10Y_LOCAL_MONTHLY.CSV) | 1972-09-30 | 2022-12-31 |
-| [SWINKELS_JP_10Y_LOCAL_MONTHLY.CSV](../data/SWINKELS_JP_10Y_LOCAL_MONTHLY.CSV) | 1974-09-30 | 2022-12-31 |
-| [SWINKELS_UK_10Y_LOCAL_MONTHLY.CSV](../data/SWINKELS_UK_10Y_LOCAL_MONTHLY.CSV) | 1970-01-31 | 2022-12-31 |
+| [SWINKELS_US_10Y_LOCAL_MONTHLY.CSV](../../data/SWINKELS_US_10Y_LOCAL_MONTHLY.CSV) | 1946-12-31 | 2022-12-31 |
+| [SWINKELS_DE_10Y_LOCAL_MONTHLY.CSV](../../data/SWINKELS_DE_10Y_LOCAL_MONTHLY.CSV) | 1972-09-30 | 2022-12-31 |
+| [SWINKELS_JP_10Y_LOCAL_MONTHLY.CSV](../../data/SWINKELS_JP_10Y_LOCAL_MONTHLY.CSV) | 1974-09-30 | 2022-12-31 |
+| [SWINKELS_UK_10Y_LOCAL_MONTHLY.CSV](../../data/SWINKELS_UK_10Y_LOCAL_MONTHLY.CSV) | 1970-01-31 | 2022-12-31 |
 
 All four monthly histories are continuous and their level changes reproduce the workbook's cached monthly returns. They are yield-derived, approximately 10-year local-currency par-bond reconstructions, not traded futures or complete maturity ladders. German local returns refer to DEM before 1999 and EUR thereafter; the metadata EUR label does not imply an actual pre-1999 EUR asset. The common bond sample supplies returns from October 1974 through December 2022. Other inputs can shorten the usable portfolio sample.
 
@@ -145,9 +145,9 @@ Use this as a separately labelled country-matched long-history sensitivity along
 
 Saved new spot series, without replacing existing Yahoo FX:
 
-- [FRED_USD_PER_EUR_DAILY.CSV](../data/FRED_USD_PER_EUR_DAILY.CSV): 1999-01-04–2026-10-30.
-- [FRED_USD_PER_GBP_DAILY.CSV](../data/FRED_USD_PER_GBP_DAILY.CSV): 1971-01-04–2026-10-30.
-- [FRED_USD_PER_JPY_DAILY.CSV](../data/FRED_USD_PER_JPY_DAILY.CSV): 1971-01-04–2026-10-30, explicitly inverted from FRED's JPY per USD quote.
+- [FRED_USD_PER_EUR_DAILY.CSV](../../data/FRED_USD_PER_EUR_DAILY.CSV): 1999-01-04–2026-10-30.
+- [FRED_USD_PER_GBP_DAILY.CSV](../../data/FRED_USD_PER_GBP_DAILY.CSV): 1971-01-04–2026-10-30.
+- [FRED_USD_PER_JPY_DAILY.CSV](../../data/FRED_USD_PER_JPY_DAILY.CSV): 1971-01-04–2026-10-30, explicitly inverted from FRED's JPY per USD quote.
 
 Federal Reserve FX fixings are not necessarily synchronized with fund NAV or ETF closes. Missing holidays were omitted, not interpolated. A daily DEM identifier returned 404; a verified pre-euro DEM month-end series is still missing. Existing Curvo ECU/EUR data is a separately labelled proxy, not an exact DEM substitute.
 
@@ -170,11 +170,11 @@ All 15 new level/price files passed schema, finite/positive-value, ordering and 
 
 ## 2026-11-09: uncalibrated NAV validation and daily model
 
-The [main notebook](../03_pareto_superiority_90_60.ipynb) now compares its uncalibrated monthly synthetic proxy with official accumulating USD NAV. The earlier fitted market-price adjustment has been removed. The 1985–2026 portfolio calculation remains unchanged: 10.47% proxy CAGR. The NAV comparison still has 21 monthly returns, December 2024–August 2026: correlation 0.9902 and annualized tracking error 1.75%. The NAV observation dates are displayed because the original indices and fund do not always have the same month-end valuation day. A 0% / 0.5% / 1% annual drag-per-bond-notional sensitivity is shown separately; it is not an estimate of actual futures costs.
+The [main notebook](../01_main.ipynb) now compares its uncalibrated monthly synthetic proxy with official accumulating USD NAV. The earlier fitted market-price adjustment has been removed. The 1985–2026 portfolio calculation remains unchanged: 10.47% proxy CAGR. The NAV comparison still has 21 monthly returns, December 2024–August 2026: correlation 0.9902 and annualized tracking error 1.75%. The NAV observation dates are displayed because the original indices and fund do not always have the same month-end valuation day. A 0% / 0.5% / 1% annual drag-per-bond-notional sensitivity is shown separately; it is not an estimate of actual futures costs.
 
 ### Dividend and data reconciliation
 
-[Reconciliation details](../outputs/pareto_superiority_90_60/research_2026-11-09/etf_reconciliation.json) describe checks and unresolved items. BlackRock's official IGLT distribution table confirms one GBP 0.2025 ex-dividend event on 2024-11-14, whereas Yahoo includes the same dividend on both November 14 and November 15. The second event produced a false adjusted-return gain on November 15. The separately saved [IGLT_L_DEDUP_20241115.CSV](../data/IGLT_L_DEDUP_20241115.CSV) removes that event by scaling subsequent levels by $1-0.2025/9.9350004196167$. The original file is unchanged. Its corrected 2024 market-price return is -3.329%, consistent with the issuer's rounded -3.3% NAV return. The 2025 market-price/NAV gap remains unexplained and is not silently corrected.
+[Reconciliation details](../OUTPUT/research_2026-11-09/etf_reconciliation.json) describe checks and unresolved items. BlackRock's official IGLT distribution table confirms one GBP 0.2025 ex-dividend event on 2024-11-14, whereas Yahoo includes the same dividend on both November 14 and November 15. The second event produced a false adjusted-return gain on November 15. The separately saved [IGLT_L_DEDUP_20241115.CSV](../../data/IGLT_L_DEDUP_20241115.CSV) removes that event by scaling subsequent levels by $1-0.2025/9.9350004196167$. The original file is unchanged. Its corrected 2024 market-price return is -3.329%, consistent with the issuer's rounded -3.3% NAV return. The 2025 market-price/NAV gap remains unexplained and is not silently corrected.
 
 German EXHB/EXHD 2009-05-15 price drops coincide with third-party reported distributions, but Yahoo returns no dividend events for that month. This is strong evidence of missing adjustments, not a completed issuer-level reconciliation. The daily model starts in 2020 and does not use those 2009 returns; do not use the original ETF series for a 2009 backtest without reconciling them. A scan of 2020–2026 Yahoo dividend events found no other closely spaced identical pairs among the eight bond candidates, which does not establish completeness or accuracy of all dividends.
 
@@ -182,7 +182,7 @@ Found daily Bank of England SONIA via FRED and Bank of Japan uncollateralized ov
 
 ### Daily country/maturity scenarios
 
-The separate runnable [daily model](../outputs/pareto_superiority_90_60/research_2026-11-09/daily_ntsg_approximation.py) and its [scenario summary](../outputs/pareto_superiority_90_60/research_2026-11-09/daily_scenarios_summary.csv) and [daily levels](../outputs/pareto_superiority_90_60/research_2026-11-09/daily_scenarios_levels.csv) preserve the original monthly notebook as a separate generic study. Run from the repository root with `python outputs/pareto_superiority_90_60/research_2026-11-09/daily_ntsg_approximation.py`.
+The separate runnable [daily model](../OUTPUT/research_2026-11-09/daily_ntsg_approximation.py) and its [scenario summary](../OUTPUT/research_2026-11-09/daily_scenarios_summary.csv) and [daily levels](../OUTPUT/research_2026-11-09/daily_scenarios_levels.csv) preserve the original monthly notebook as a separate generic study. Run from the repository root with `python outputs/pareto_superiority_90_60/research_2026-11-09/daily_ntsg_approximation.py`.
 
 - Common price history is **2020-02-26–2026-10-30**, approximately 6 years and 8 months. The initial date is a starting level; the first simulated return is February 27. FRED's October 30 FX observation currently limits the end date. Returns extend to October 30 but official fund NAV comparisons start with the available November 2024 observations.
 - Developed equities use IWDA.L. Eight cash-bond ETFs approximate US 2/10/long, German 2/10/long, UK gilt and Japanese government exposures. These ETF maturities and durations are not the actual contracts or their delivery-adjusted sensitivities. IGLT uses the corrected series.

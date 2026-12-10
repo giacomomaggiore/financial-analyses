@@ -61,7 +61,7 @@ class DailyFuturesDataTests(unittest.TestCase):
 class TrendSignalTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[1] / '05_trend_following_futures.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
         notebook = json.loads(path.read_text())
         cell = next(cell for cell in notebook['cells'] if cell['id'] == '4fce3aac')
         cls.signals = {'pd': pd}
@@ -127,7 +127,7 @@ class TrendComparisonTests(unittest.TestCase):
             'TRANSACTION_COST_RATE_BP': .001, 'ANNUAL_ROLL_COST_RATE': 0.,
             'CASH_RATE_MULTIPLIER': 1., 'display': lambda *args: None, 'print': lambda *args: None,
         }
-        path = Path(__file__).resolve().parents[1] / '05_trend_following_futures.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
         notebook = json.loads(path.read_text())
         parameters_cell = next(cell for cell in notebook['cells'] if cell['id'] == 'e7ccc257')
         benchmark_cell = next(cell for cell in notebook['cells'] if cell['id'] == '40363c06')
@@ -255,7 +255,7 @@ class InteractiveTrendTests(unittest.TestCase):
             'TRANSACTION_COST_RATE_BP': .0005, 'ANNUAL_ROLL_COST_RATE': .002,
             'CASH_RATE_MULTIPLIER': 1.,
         }
-        path = Path(__file__).resolve().parents[1] / '05_trend_following_futures.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
         notebook = json.loads(path.read_text())
         cell = next(cell for cell in notebook['cells'] if cell['id'] == 'c5087939')
         exec(''.join(cell['source']), self.env)
@@ -337,7 +337,7 @@ class TrendSensitivityTests(unittest.TestCase):
                'EXIT_LOOKBACK_SESSIONS': 50, 'REBALANCY_FREQ_DAYS': 1,
                'TARGET_RISK_MULTIPLIER': 1., 'TRANSACTION_COST_RATE_BP': .0005,
                'ANNUAL_ROLL_COST_RATE': .002, 'CASH_RATE_MULTIPLIER': 1.}
-        path = Path(__file__).resolve().parents[1] / '05_trend_following_futures.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
         notebook = json.loads(path.read_text())
         cell = next(cell for cell in notebook['cells'] if cell['id'] == 'sensitivity-grid')
         with patch.object(plt, 'show'):
@@ -370,7 +370,7 @@ class TrendSensitivityTests(unittest.TestCase):
 class SGTrendComparisonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[1] / '05_trend_following_futures.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
         notebook = json.loads(path.read_text())
         names = {'drawdown', 'cagr', 'ulcer_index', 'average_drawdown_duration', 'max_drawdown',
                  'sg_monthly_comparison', 'monthly_comparison_summary'}
@@ -415,7 +415,7 @@ class SGTrendComparisonTests(unittest.TestCase):
 class BenchmarkVolatilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[1] / '06_trend_models.ipynb'
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/01_main.ipynb'
         notebook = json.loads(path.read_text())
         cell = next(cell for cell in notebook['cells'] if cell['id'] == 'benchmark-volatility')
         cls.env = {}

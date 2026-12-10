@@ -4,12 +4,12 @@
 
 ## Deliverables
 
-- [Data directory](../data/trend_following_futures/): **111 time-series CSVs**, 976,069 observations in the validated local snapshot, separated by instrument, provider and series type. This includes overlapping sources, not 111 independent markets.
-- [Catalog](../data/trend_following_futures/catalog.csv): exact per-file coverage, observation counts, nonpositive levels, weekend observations, longest calendar gap and staleness.
-- [Download manifest](../data/trend_following_futures/sources_manifest.json): provider identifiers, complete URLs, pinned archive revisions, download timestamps, currencies, return treatment, limitations and SHA-256 hashes; failed requests are retained too.
-- [Source research](../data/trend_following_futures/source_research.json): successful sources, inaccessible/rejected alternatives and an explicit entry for every named manager program.
-- [Shared metadata](../data/metadata.csv): registered the new series without replacing existing datasets.
-- [Downloader](../helpers/download_trend_following_data.py): reproducible acquisition and offline validation. All dependencies are declared in [requirements](../requirements.txt).
+- [Data directory](../../data/trend_following_futures/): **111 time-series CSVs**, 976,069 observations in the validated local snapshot, separated by instrument, provider and series type. This includes overlapping sources, not 111 independent markets.
+- [Catalog](../../data/trend_following_futures/catalog.csv): exact per-file coverage, observation counts, nonpositive levels, weekend observations, longest calendar gap and staleness.
+- [Download manifest](../../data/trend_following_futures/sources_manifest.json): provider identifiers, complete URLs, pinned archive revisions, download timestamps, currencies, return treatment, limitations and SHA-256 hashes; failed requests are retained too.
+- [Source research](../../data/trend_following_futures/source_research.json): successful sources, inaccessible/rejected alternatives and an explicit entry for every named manager program.
+- [Shared metadata](../../data/metadata.csv): registered the new series without replacing existing datasets.
+- [Downloader](../../helpers/download_trend_following_data.py): reproducible acquisition and offline validation. All dependencies are declared in [requirements](../../requirements.txt).
 
 The data directory remains covered by the existing Git ignore. Downloads are persistent local files, not committed market-data redistributions.
 
