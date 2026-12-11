@@ -412,14 +412,188 @@ class SGTrendComparisonTests(unittest.TestCase):
         self.assertEqual(result.index[-1], pd.Timestamp('2020-04-30'))
 
 
+class TrendModelFunctionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/01_main.ipynb'
+        notebook = json.loads(path.read_text())
+        cls.env = {}
+        for cell in notebook['cells']:
+            if cell['cell_type'] == 'code':
+                exec(''.join(cell['source']), cls.env)
+
+    @staticmethod
+    def prices(values):
+        return pd.Series(values, index=pd.bdate_range('2020-01-01', periods=len(values)), dtype=float)
+
+    def test_momentum_and_ema_use_close_only_after_warmup(self):
+        prices = self.prices([1, 2, 3, 2, 1])
+        momentum = self.env['momentum_signal'](prices, {'lookback': 2})
+        ema = self.env['ema_signal'](prices, {'fast': 1, 'slow': 3})
+        self.assertTrue(momentum.iloc[:2].isna().all())
+        self.assertEqual(momentum.iloc[2:].tolist(), [1, 0, -1])
+        self.assertTrue(ema.iloc[:2].isna().all())
+        self.assertEqual(ema.iloc[2:].tolist(), [1, -1, -1])
+
+    def test_donchian_excludes_current_close_and_preserves_state(self):
+        prices = self.prices([1, 2, 3, 4, 4, 3.5, 0, -1, 1, 4])
+        result = self.env['donchian_signal'](prices, {'entry': 3, 'exit': 2})
+        self.assertTrue(result.iloc[:3].isna().all())
+        self.assertEqual(result.iloc[3:].tolist(), [1, 1, 0, -1, -1, 0, 1])
+        prices.iloc[8] = 4
+        self.assertEqual(self.env['donchian_signal'](prices, {'entry': 3, 'exit': 2}).iloc[8], 1)
+
+    def test_regression_uses_ols_t_statistic_and_flat_zero_variance(self):
+        prices = self.prices([1, 3, 2, 5, 4])
+        x = np.arange(len(prices), dtype=float)
+        design = np.column_stack((np.ones(len(x)), x))
+        intercept, slope = np.linalg.lstsq(design, prices.to_numpy(), rcond=None)[0]
+        residual = prices.to_numpy() - (intercept + slope * x)
+        se = np.sqrt((residual @ residual) / (len(x) - 2) / ((x - x.mean()) @ (x - x.mean())))
+        statistic = slope / se
+        signal = self.env['regression_signal']
+        self.assertEqual(signal(prices, {'lookback': 5, 'threshold': statistic * .99}).iloc[-1], 1)
+        self.assertEqual(signal(prices, {'lookback': 5, 'threshold': statistic * 1.01}).iloc[-1], 0)
+        self.assertEqual(signal(self.prices([3] * 5), {'lookback': 5, 'threshold': 2}).iloc[-1], 0)
+        self.assertEqual(signal(self.prices([1, 2, 3, 4, 5]), {'lookback': 5, 'threshold': 2}).iloc[-1], 1)
+
+    def test_directional_change_retains_state_when_threshold_is_zero(self):
+        prices = self.prices([0, 1, 0, 0, 1, 2, 1, 0, 1, 2])
+        result = self.env['directional_change_signal'](prices, {'lookback': 2, 'threshold': 1 / np.sqrt(2)})
+        self.assertTrue(result.iloc[:3].isna().all())
+        self.assertEqual(result.iloc[3:].tolist(), [0, 1, 1, 1, -1, -1, 1])
+
+    def test_kalman_uses_prior_variance_and_filters_incrementally(self):
+        signal = self.env['kalman_signal']
+        prices = self.prices([0, 1, 0, 2, 4])
+        params = {'lookback': 2, 'observation': 1, 'level': .01, 'slope': .001}
+        result = signal(prices, params)
+        self.assertTrue(result.iloc[:3].isna().all())
+        self.assertEqual(result.iloc[3:].tolist(), [0, 1])
+        with self.assertRaisesRegex(ValueError, 'variance must be positive'):
+            signal(self.prices([1, 1, 1, 1]), params)
+
+    def test_kalman_matches_statsmodels_with_time_varying_noise(self):
+        from statsmodels.tsa.statespace.kalman_filter import KalmanFilter
+
+        rng = np.random.default_rng(20)
+        prices = self.prices(rng.normal(size=50).cumsum())
+        lookback = 4
+        variance = prices.diff().shift(1).rolling(lookback).var()
+        first = prices.index.get_loc(variance.first_valid_index())
+        scales = variance.iloc[first + 1:].to_numpy()
+        transition = np.array([[1., 1.], [0., 1.]])
+        process = np.diag([.01, .001])
+        initial = np.array([prices.iloc[first], 0.])
+        initial_covariance = variance.iloc[first] * np.eye(2)
+        reference = KalmanFilter(k_endog=1, k_states=2, k_posdef=2)
+        reference.bind(prices.iloc[first + 1:].to_numpy().reshape(-1, 1))
+        reference.design = np.array([[1., 0.]])
+        reference.transition = transition
+        reference.selection = np.eye(2)
+        reference.obs_cov = scales.reshape(1, 1, -1)
+        reference.state_cov = np.stack([s * process for s in np.r_[scales[1:], scales[-1]]], axis=-1)
+        reference.initialize_known(transition @ initial,
+                                   transition @ initial_covariance @ transition.T + scales[0] * process)
+        expected = np.sign(reference.filter().filtered_state[1])
+        actual = self.env['kalman_signal'](prices, {'lookback': lookback, 'observation': 1,
+                                                   'level': .01, 'slope': .001})
+        np.testing.assert_array_equal(actual.iloc[first + 1:].to_numpy(), expected)
+
+    def test_all_signals_are_prefix_causal_and_translation_invariant(self):
+        rng = np.random.default_rng(93)
+        prices = self.prices(np.cumsum(rng.normal(size=100)))
+        cases = [
+            ('momentum_signal', {'lookback': 7}), ('ema_signal', {'fast': 3, 'slow': 8}),
+            ('donchian_signal', {'entry': 7, 'exit': 3}),
+            ('regression_signal', {'lookback': 9, 'threshold': 2}),
+            ('kalman_signal', {'lookback': 8, 'observation': 1, 'level': .01, 'slope': .001}),
+            ('directional_change_signal', {'lookback': 8, 'threshold': 2}),
+        ]
+        for name, params in cases:
+            with self.subTest(signal=name):
+                function = self.env[name]
+                full = function(prices, params)
+                pd.testing.assert_series_equal(full.iloc[:70], function(prices.iloc[:70], params))
+                pd.testing.assert_series_equal(full, function(prices - 100, params))
+
+    def test_single_contract_sizing_uses_dollar_point_volatility_and_rounds_toward_zero(self):
+        prices = self.prices([0, 1, 3, 2, 5, 4])
+        directions = pd.Series(-1, index=prices.index)
+        result = self.env['position_sizing'](prices, 50, directions, 100_000, .10, lookback=3)
+        daily_risk = (prices.diff().iloc[-3:] * 50).std(ddof=1)
+        expected = int(np.trunc(-100_000 * .10 / (np.sqrt(252) * daily_risk)))
+        self.assertTrue(result.iloc[:3].isna().all())
+        self.assertEqual(result.iloc[-1], expected)
+        self.assertEqual(result.dtype, pd.Int64Dtype())
+
+    def test_basket_sizing_uses_signed_covariance_and_unavailable_targets(self):
+        a = self.prices([0, 1, 3, 2, 5, 4])
+        b = self.prices([0, 1, 0, 2, 1, 4])
+        prices = pd.DataFrame({'A': a, 'B': b})
+        directions = pd.DataFrame({'A': 1, 'B': -1}, index=prices.index)
+        values = pd.Series({'A': 10., 'B': 20.})
+        targets = pd.Series(.20, index=prices.index)
+        targets.iloc[-2] = np.nan
+        size = self.env['position_sizing']
+        result = size(prices, values, directions, 100_000, targets, lookback=3)
+        moves = prices.diff().mul(values).iloc[-3:]
+        weights = directions.iloc[-1] / moves.std(ddof=1)
+        scale = 100_000 * .20 / (np.sqrt(252) * (moves @ weights).std(ddof=1))
+        np.testing.assert_array_equal(result.iloc[-1].astype(int).to_numpy(), np.trunc(weights * scale).astype(int))
+        self.assertTrue(result.iloc[-2].isna().all())
+        pd.testing.assert_frame_equal(result.iloc[:-1], size(prices.iloc[:-1], values, directions.iloc[:-1],
+                                                             100_000, targets.iloc[:-1], lookback=3))
+
+    def test_sizing_rejects_zero_risk_but_allows_zero_target_and_flat(self):
+        prices = self.prices([5, 5, 5, 5, 5])
+        directions = pd.Series(1, index=prices.index)
+        size = self.env['position_sizing']
+        with self.assertRaisesRegex(ValueError, 'risk is zero'):
+            size(prices, 50, directions, 100_000, .10, lookback=3)
+        zero = size(prices, 50, directions * np.nan, 100_000, 0, lookback=3)
+        self.assertTrue(zero.eq(0).all())
+        self.assertEqual(size(prices, 50, directions * 0, 100_000, .10, lookback=3).iloc[-1], 0)
+
+    def test_sizing_rejects_zero_basket_risk_and_uses_aligned_capital(self):
+        a = self.prices([0, 1, 3, 2, 5, 4])
+        prices = pd.DataFrame({'A': a, 'B': a})
+        directions = pd.DataFrame({'A': 1, 'B': -1}, index=prices.index)
+        values = pd.Series({'A': 10., 'B': 10.})
+        size = self.env['position_sizing']
+        with self.assertRaisesRegex(ValueError, 'Basket risk is zero'):
+            size(prices, values, directions, 100_000, .10, lookback=3)
+        directions['B'] = 1
+        capital = pd.Series(100_000., index=prices.index)
+        capital.iloc[-1] *= 2
+        baseline = size(prices, values, directions, 100_000, .10, lookback=3)
+        doubled = size(prices, values, directions, capital, .10, lookback=3)
+        self.assertGreater(doubled.iloc[-1, 0], baseline.iloc[-1, 0])
+        pd.testing.assert_frame_equal(doubled.iloc[:-1], baseline.iloc[:-1])
+
+    def test_invalid_prices_and_long_gaps_are_rejected_not_filled(self):
+        signal = self.env['momentum_signal']
+        prices = self.prices([1, 2, 3])
+        prices.iloc[1] = np.nan
+        with self.assertRaisesRegex(ValueError, 'finite'):
+            signal(prices, {'lookback': 1})
+        prices = pd.Series([1., 2.], index=pd.to_datetime(['2020-01-01', '2020-01-10']))
+        with self.assertRaisesRegex(ValueError, 'gap exceeding'):
+            signal(prices, {'lookback': 1})
+        with self.assertRaisesRegex(ValueError, 'point_values'):
+            self.env['position_sizing'](self.prices([1, 2, 3]), 0,
+                                        pd.Series(1, index=self.prices([1, 2, 3]).index), 1, .1, lookback=2)
+
+
 class BenchmarkVolatilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/01_main.ipynb'
         notebook = json.loads(path.read_text())
-        cell = next(cell for cell in notebook['cells'] if cell['id'] == 'benchmark-volatility')
         cls.env = {}
-        exec(''.join(cell['source']), cls.env)
+        for cell_id in ('research-parameters', 'benchmark-volatility'):
+            cell = next(cell for cell in notebook['cells'] if cell['id'] == cell_id)
+            exec(''.join(cell['source']), cls.env)
 
     def setUp(self):
         self.env['VOLATILITY_TARGET'] = None
