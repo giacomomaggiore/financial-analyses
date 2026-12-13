@@ -419,7 +419,7 @@ class TrendModelFunctionTests(unittest.TestCase):
         notebook = json.loads(path.read_text())
         cls.env = {}
         for cell in notebook['cells']:
-            if cell['cell_type'] == 'code':
+            if cell['cell_type'] == 'code' and cell.get('id') not in ('89044901', 'trend-comparison-run', 'trend-correlations'):
                 exec(''.join(cell['source']), cls.env)
 
     @staticmethod
@@ -517,59 +517,67 @@ class TrendModelFunctionTests(unittest.TestCase):
                 pd.testing.assert_series_equal(full.iloc[:70], function(prices.iloc[:70], params))
                 pd.testing.assert_series_equal(full, function(prices - 100, params))
 
-    def test_single_contract_sizing_uses_dollar_point_volatility_and_rounds_toward_zero(self):
-        prices = self.prices([0, 1, 3, 2, 5, 4])
-        directions = pd.Series(-1, index=prices.index)
-        result = self.env['position_sizing'](prices, 50, directions, 100_000, .10, lookback=3)
-        daily_risk = (prices.diff().iloc[-3:] * 50).std(ddof=1)
-        expected = int(np.trunc(-100_000 * .10 / (np.sqrt(252) * daily_risk)))
-        self.assertTrue(result.iloc[:3].isna().all())
-        self.assertEqual(result.iloc[-1], expected)
-        self.assertEqual(result.dtype, pd.Int64Dtype())
+    def test_equal_class_contributions_and_flat_redistribution(self):
+        rng = np.random.default_rng(31)
+        values = rng.normal(size=(300, 4))
+        values[:, 1] += values[:, 2] * 0.7
+        moves = pd.DataFrame(values, columns=list('ABCD'))
+        directions = pd.Series([1, -1, 1, 0], index=moves.columns)
+        classes = pd.Series(['rates', 'rates', 'equity', 'energy'], index=moves.columns)
+        weights = self.env['equal_class_risk_weights'](moves, directions, classes)
+        pnl = moves.mul(weights)
+        total = pnl.sum(axis=1)
+        shares = [pnl.loc[:, classes.eq(label)].sum(axis=1).cov(total) / total.var()
+                  for label in ['rates', 'equity']]
+        np.testing.assert_allclose(shares, [.5, .5], atol=1e-9)
+        self.assertEqual(weights['D'], 0)
+        self.assertLess(weights['B'], 0)
+        self.assertAlmostEqual(abs(weights['A']) * moves['A'].std(),
+                               abs(weights['B']) * moves['B'].std())
 
-    def test_basket_sizing_uses_signed_covariance_and_unavailable_targets(self):
-        a = self.prices([0, 1, 3, 2, 5, 4])
-        b = self.prices([0, 1, 0, 2, 1, 4])
-        prices = pd.DataFrame({'A': a, 'B': b})
-        directions = pd.DataFrame({'A': 1, 'B': -1}, index=prices.index)
-        values = pd.Series({'A': 10., 'B': 20.})
-        targets = pd.Series(.20, index=prices.index)
-        targets.iloc[-2] = np.nan
-        size = self.env['position_sizing']
-        result = size(prices, values, directions, 100_000, targets, lookback=3)
-        moves = prices.diff().mul(values).iloc[-3:]
-        weights = directions.iloc[-1] / moves.std(ddof=1)
-        scale = 100_000 * .20 / (np.sqrt(252) * (moves @ weights).std(ddof=1))
-        np.testing.assert_array_equal(result.iloc[-1].astype(int).to_numpy(), np.trunc(weights * scale).astype(int))
-        self.assertTrue(result.iloc[-2].isna().all())
-        pd.testing.assert_frame_equal(result.iloc[:-1], size(prices.iloc[:-1], values, directions.iloc[:-1],
-                                                             100_000, targets.iloc[:-1], lookback=3))
+    def test_caps_clip_each_market_then_shrink_gross(self):
+        markets = list('ABCD')
+        contracts = pd.Series([30., -30., 30., 30.], index=markets)
+        marks = pd.Series(100., index=markets)
+        values = pd.Series(1., index=markets)
+        result = self.env['cap_positions'](contracts, marks, values, 1000.)
+        self.assertTrue((result.abs() * marks <= 2000).all())
+        self.assertLessEqual((result.abs() * marks).sum(), 5000)
+        np.testing.assert_array_equal(result, [12., -12., 12., 12.])
+        with self.assertRaisesRegex(ValueError, 'notional'):
+            self.env['cap_positions'](contracts, marks * 0, values, 1000.)
 
-    def test_sizing_rejects_zero_risk_but_allows_zero_target_and_flat(self):
-        prices = self.prices([5, 5, 5, 5, 5])
-        directions = pd.Series(1, index=prices.index)
-        size = self.env['position_sizing']
-        with self.assertRaisesRegex(ValueError, 'risk is zero'):
-            size(prices, 50, directions, 100_000, .10, lookback=3)
-        zero = size(prices, 50, directions * np.nan, 100_000, 0, lookback=3)
-        self.assertTrue(zero.eq(0).all())
-        self.assertEqual(size(prices, 50, directions * 0, 100_000, .10, lookback=3).iloc[-1], 0)
+    def test_rounded_uncapped_positions_meet_equal_class_risk_target(self):
+        rng = np.random.default_rng(11)
+        changes = rng.normal(size=(81, 3))
+        changes[:, 2] += changes[:, 0] * .4
+        prices = pd.DataFrame(changes.cumsum(axis=0), columns=list('ABC'),
+                              index=pd.bdate_range('2020-01-01', periods=81))
+        values = pd.Series(1., index=prices.columns)
+        directions = pd.Series([1, -1, 1], index=prices.columns)
+        classes = pd.Series(['rates', 'rates', 'equity'], index=prices.columns)
+        marks = pd.Series(1., index=prices.columns)
+        result = self.env['position_sizing'](prices, values, directions, 1_000_000., .1,
+                                              classes, marks, lookback=63)
+        pnl = prices.diff().iloc[-63:].mul(result)
+        basket = pnl.sum(axis=1)
+        share = pnl.loc[:, classes.eq('rates')].sum(axis=1).cov(basket) / basket.var()
+        self.assertAlmostEqual(share, .5, delta=.002)
+        self.assertLessEqual(basket.std() * np.sqrt(252) / 1_000_000, .1)
+        self.assertTrue((np.sign(result) == directions).all())
 
-    def test_sizing_rejects_zero_basket_risk_and_uses_aligned_capital(self):
-        a = self.prices([0, 1, 3, 2, 5, 4])
-        prices = pd.DataFrame({'A': a, 'B': a})
-        directions = pd.DataFrame({'A': 1, 'B': -1}, index=prices.index)
+    def test_sizing_rejects_singular_classes_and_allows_flat(self):
+        prices = pd.DataFrame({'A': self.prices([0, 1, 3, 2, 5, 4]),
+                               'B': self.prices([0, 1, 3, 2, 5, 4])})
         values = pd.Series({'A': 10., 'B': 10.})
+        directions = pd.Series({'A': 1, 'B': -1})
+        classes = pd.Series({'A': 'rates', 'B': 'equity'})
+        marks = pd.Series({'A': 100., 'B': 100.})
         size = self.env['position_sizing']
-        with self.assertRaisesRegex(ValueError, 'Basket risk is zero'):
-            size(prices, values, directions, 100_000, .10, lookback=3)
-        directions['B'] = 1
-        capital = pd.Series(100_000., index=prices.index)
-        capital.iloc[-1] *= 2
-        baseline = size(prices, values, directions, 100_000, .10, lookback=3)
-        doubled = size(prices, values, directions, capital, .10, lookback=3)
-        self.assertGreater(doubled.iloc[-1, 0], baseline.iloc[-1, 0])
-        pd.testing.assert_frame_equal(doubled.iloc[:-1], baseline.iloc[:-1])
+        with self.assertRaisesRegex(ValueError, 'singular'):
+            size(prices, values, directions, 100_000, .10, classes, marks, lookback=3)
+        result = size(prices, values, directions * 0, 100_000, .10, classes, marks, lookback=3)
+        self.assertTrue(result.eq(0).all())
 
     def test_invalid_prices_and_long_gaps_are_rejected_not_filled(self):
         signal = self.env['momentum_signal']
@@ -580,9 +588,182 @@ class TrendModelFunctionTests(unittest.TestCase):
         prices = pd.Series([1., 2.], index=pd.to_datetime(['2020-01-01', '2020-01-10']))
         with self.assertRaisesRegex(ValueError, 'gap exceeding'):
             signal(prices, {'lookback': 1})
-        with self.assertRaisesRegex(ValueError, 'point_values'):
-            self.env['position_sizing'](self.prices([1, 2, 3]), 0,
-                                        pd.Series(1, index=self.prices([1, 2, 3]).index), 1, .1, lookback=2)
+        with self.assertRaisesRegex(ValueError, 'price panel'):
+            self.env['position_sizing'](self.prices([1, 2, 3]), None, None, 1, .1, None, None, lookback=2)
+
+
+class TrendModelBacktestTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/01_main.ipynb'
+        notebook = json.loads(path.read_text())
+        cls.source = {
+            cell['id']: ''.join(cell['source'])
+            for cell in notebook['cells'] if cell['cell_type'] == 'code'
+        }
+
+    def setUp(self):
+        self.env = {}
+        for cell_id in ('research-parameters', '89044901'):
+            exec(self.source[cell_id], self.env)
+
+    def test_quarterly_rebalance_occurs_after_month_return(self):
+        dates = pd.to_datetime(['2020-01-31', '2020-02-29', '2020-03-31'])
+        returns = pd.DataFrame({'equity': [1., 0., 1.], 'bond': [0., 0., 0.]}, index=dates)
+        result = self.env['quarterly_portfolio'](returns, [0.6, 0.4])
+        np.testing.assert_allclose(result, [0.6, 0., 0.6])
+
+    def test_simulation_fills_next_close_and_charges_cost_and_roll(self):
+        dates = pd.bdate_range('2020-01-06', periods=7)
+        prices = pd.DataFrame({'A': [100., 101., 102., 104., 107., 108., 109.]}, index=dates)
+        marks = pd.DataFrame({'A': 100.}, index=dates)
+        equity = pd.Series(100., index=dates)
+        fed = pd.Series(0., index=dates)
+        self.env.update({
+            'contracts': pd.DataFrame({'point_value': [1.]}, index=['A']), 'ASSET_CLASSES': {'A': 'equity'},
+            'SIGNAL_PARAMETERS': {name: {} for name in ('momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change')},
+            'RISK_LOOKBACK': 2, 'INITIAL_NAV_USD': 1000., 'REBALANCE_DAYS': 7,
+            'TRANSACTION_COST_RATE': .01, 'ANNUAL_ROLL_COST_RATE': .365,
+            '_positive_integer': lambda value, name: value,
+            'get_volatility_target': lambda dates, returns, calendar: pd.Series(.1, index=dates),
+            'position_sizing': lambda window, points, signal, nav, target, classes, marks: pd.Series(2., index=window.columns),
+            'cap_positions': lambda positions, marks, points, nav: positions,
+        })
+        for name in ('momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change'):
+            self.env[f'{name}_signal'] = lambda prices, params: pd.Series(1., index=prices.index)
+        levels, _, gross, _, _, start = self.env['simulate_strategies'](prices, marks, equity, fed)
+        self.assertEqual(start, dates[2])
+        np.testing.assert_allclose(levels['momentum'].iloc[:3], [1000., 998., 1003.8])
+        self.assertAlmostEqual(gross['momentum'].iloc[1], 200 / 998)
+
+    def test_summary_includes_initial_wealth_in_drawdown(self):
+        dates = pd.date_range('2020-01-31', periods=3, freq='ME')
+        returns = pd.DataFrame({'equity': [-.5, 0., 0.]}, index=dates)
+        cash = pd.Series(0., index=dates)
+        summary = self.env['summary_metrics'](returns, cash, returns['equity'])
+        self.assertAlmostEqual(summary.loc['equity', 'Max drawdown'], -.5)
+        self.assertAlmostEqual(summary.loc['equity', 'CAGR'], .5 ** 4 - 1)
+        self.assertTrue(pd.isna(summary.loc['equity', 'Information ratio']))
+
+    def test_growth_and_rolling_charts_include_both_benchmarks(self):
+        from unittest.mock import patch
+        import matplotlib
+
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+
+        dates = pd.date_range('2015-01-31', periods=72, freq='ME')
+        names = [f'trend: {name}' for name in ('momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change')]
+        names += ['100% equities', '60/40', '60/20/20: momentum']
+        returns = pd.DataFrame(.01, index=dates, columns=names)
+        plots = []
+        titles = []
+        tables = []
+
+        def capture_plot():
+            ax = plt.gcf().axes[0]
+            plots.append(ax.get_legend_handles_labels()[1])
+            titles.append(ax.get_title())
+            plt.close(plt.gcf())
+
+        source = self.source['trend-comparison-run']
+        source = source[source.index('wealth = (1 + comparison).cumprod()'):]
+        env = {'comparison': returns, 'anchor_month': dates[0] - pd.offsets.MonthEnd(1),
+               'ROLLING_YEARS': (1, 3, 5), 'np': np, 'plt': plt,
+               'monthly': pd.DataFrame({'cash': 0., 'equity': 0.}, index=dates),
+               'summary_metrics': lambda *args: pd.DataFrame(),
+               'display': lambda table: tables.append(table), 'print': lambda *args: None}
+        with patch.object(plt, 'show', side_effect=capture_plot):
+            exec(source, env)
+        self.assertEqual(len(plots), 7)
+        self.assertIn('Trend strategies: 5-year rolling annualized return', titles)
+        self.assertNotIn('Portfolios: 5-year rolling annualized return', titles)
+        self.assertIn('Portfolios: 1-year rolling annualized return', titles)
+        self.assertIn('Portfolios: 3-year rolling annualized return', titles)
+        self.assertIn('60/20/20: momentum', tables[-1].index)
+        for labels in plots:
+            self.assertEqual(labels.count('100% equities'), 1)
+            self.assertEqual(labels.count('60/40'), 1)
+        for labels in plots[::2]:
+            self.assertEqual(labels[:6], names[:6])
+
+        plots.clear()
+        titles.clear()
+        tables.clear()
+        env['ROLLING_YEARS'] = self.env['ROLLING_YEARS']
+        with patch.object(plt, 'show', side_effect=capture_plot):
+            exec(source, env)
+        self.assertIn('Trend strategies: 5-year rolling annualized return', titles)
+        self.assertIn('60/20/20: momentum', tables[-1].index)
+
+    def test_correlation_matrix_and_rolling_equity_plots(self):
+        from unittest.mock import patch
+        import matplotlib
+
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+
+        dates = pd.date_range('2020-01-31', periods=15, freq='ME')
+        rng = np.random.default_rng(42)
+        equity = rng.normal(size=len(dates))
+        names = ('momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change')
+        comparison = pd.DataFrame({f'trend: {name}': rng.normal(size=len(dates)) for name in names}, index=dates)
+        comparison['trend: momentum'] = equity
+        comparison['trend: ema'] = -equity
+        comparison['trend: donchian'] = 0.
+        comparison['100% equities'] = equity
+        comparison['60/40'] = rng.normal(size=len(dates))
+        comparison['60/20/20: momentum'] = rng.normal(size=len(dates))
+        env = {'pd': pd, 'np': np, 'plt': plt, 'comparison': comparison,
+               'SIGNAL_PARAMETERS': dict.fromkeys(names)}
+        figures = []
+
+        def capture_plot():
+            fig = plt.gcf()
+            figures.append(fig)
+            plt.close(fig)
+
+        with patch.object(plt, 'show', side_effect=capture_plot):
+            exec(self.source['trend-correlations'], env)
+        self.assertEqual(env['correlations'].shape, (8, 8))
+        self.assertNotIn('60/20/20: momentum', env['correlations'].columns)
+        self.assertAlmostEqual(env['correlations'].loc['trend: momentum', '100% equities'], 1.)
+        self.assertAlmostEqual(env['correlations'].loc['trend: ema', '100% equities'], -1.)
+        rolling = env['rolling_correlations']
+        self.assertTrue(rolling.iloc[:11].isna().all().all())
+        np.testing.assert_allclose(rolling['trend: momentum'].iloc[11:], 1.)
+        np.testing.assert_allclose(rolling['trend: ema'].iloc[11:], -1.)
+        self.assertTrue(rolling['trend: donchian'].isna().all())
+        self.assertEqual(len(figures), 2)
+        self.assertEqual(figures[0].axes[0].images[0].get_array().shape, (8, 8))
+        self.assertEqual(len(figures[1].axes), 6)
+
+        env['comparison'] = comparison.drop(dates[5])
+        with self.assertRaisesRegex(ValueError, 'consecutive monthly'):
+            exec(self.source['trend-correlations'], env)
+
+    def test_daily_breach_queues_reduction_at_next_close(self):
+        for cell_id in ('input-validation', 'position-sizing'):
+            exec(self.source[cell_id], self.env)
+        dates = pd.bdate_range('2020-01-06', periods=7)
+        prices = pd.DataFrame({'A': [100.] * len(dates)}, index=dates)
+        marks = pd.DataFrame({'A': [100., 100., 100., 100., 300., 300., 300.]}, index=dates)
+        self.env.update({
+            'contracts': pd.DataFrame({'point_value': [1.]}, index=['A']),
+            'ASSET_CLASSES': {'A': 'equity'},
+            'SIGNAL_PARAMETERS': {name: {} for name in ('momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change')},
+            'RISK_LOOKBACK': 2, 'INITIAL_NAV_USD': 1000., 'REBALANCE_DAYS': 100,
+            'TRANSACTION_COST_RATE': 0., 'ANNUAL_ROLL_COST_RATE': 0.,
+            'get_volatility_target': lambda dates, returns, calendar: pd.Series(.1, index=dates),
+            'position_sizing': lambda window, points, signal, nav, target, classes, marks: pd.Series(10., index=window.columns),
+        })
+        for name in ('momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change'):
+            self.env[f'{name}_signal'] = lambda prices, params: pd.Series(1., index=prices.index)
+        equity = pd.Series(100., index=dates)
+        fed = pd.Series(0., index=dates)
+        _, _, gross, markets, _, _ = self.env['simulate_strategies'](prices, marks, equity, fed)
+        self.assertEqual(gross.loc[dates[4], 'momentum'], 3.)
+        self.assertEqual(markets.loc[dates[5], 'momentum'], 1.8)
 
 
 class BenchmarkVolatilityTests(unittest.TestCase):
