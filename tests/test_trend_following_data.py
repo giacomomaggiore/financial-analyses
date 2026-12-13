@@ -61,7 +61,7 @@ class DailyFuturesDataTests(unittest.TestCase):
 class TrendSignalTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/05_main.ipynb'
         notebook = json.loads(path.read_text())
         cell = next(cell for cell in notebook['cells'] if cell['id'] == '4fce3aac')
         cls.signals = {'pd': pd}
@@ -127,7 +127,7 @@ class TrendComparisonTests(unittest.TestCase):
             'TRANSACTION_COST_RATE_BP': .001, 'ANNUAL_ROLL_COST_RATE': 0.,
             'CASH_RATE_MULTIPLIER': 1., 'display': lambda *args: None, 'print': lambda *args: None,
         }
-        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/05_main.ipynb'
         notebook = json.loads(path.read_text())
         parameters_cell = next(cell for cell in notebook['cells'] if cell['id'] == 'e7ccc257')
         benchmark_cell = next(cell for cell in notebook['cells'] if cell['id'] == '40363c06')
@@ -255,7 +255,7 @@ class InteractiveTrendTests(unittest.TestCase):
             'TRANSACTION_COST_RATE_BP': .0005, 'ANNUAL_ROLL_COST_RATE': .002,
             'CASH_RATE_MULTIPLIER': 1.,
         }
-        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/05_main.ipynb'
         notebook = json.loads(path.read_text())
         cell = next(cell for cell in notebook['cells'] if cell['id'] == 'c5087939')
         exec(''.join(cell['source']), self.env)
@@ -337,7 +337,7 @@ class TrendSensitivityTests(unittest.TestCase):
                'EXIT_LOOKBACK_SESSIONS': 50, 'REBALANCY_FREQ_DAYS': 1,
                'TARGET_RISK_MULTIPLIER': 1., 'TRANSACTION_COST_RATE_BP': .0005,
                'ANNUAL_ROLL_COST_RATE': .002, 'CASH_RATE_MULTIPLIER': 1.}
-        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/05_main.ipynb'
         notebook = json.loads(path.read_text())
         cell = next(cell for cell in notebook['cells'] if cell['id'] == 'sensitivity-grid')
         with patch.object(plt, 'show'):
@@ -370,7 +370,7 @@ class TrendSensitivityTests(unittest.TestCase):
 class SGTrendComparisonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/01_main.ipynb'
+        path = Path(__file__).resolve().parents[1] / '05_TREND_FOLLOWING_FUTURES/05_main.ipynb'
         notebook = json.loads(path.read_text())
         names = {'drawdown', 'cagr', 'ulcer_index', 'average_drawdown_duration', 'max_drawdown',
                  'sg_monthly_comparison', 'monthly_comparison_summary'}
@@ -415,11 +415,11 @@ class SGTrendComparisonTests(unittest.TestCase):
 class TrendModelFunctionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/01_main.ipynb'
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/06_main.ipynb'
         notebook = json.loads(path.read_text())
         cls.env = {}
         for cell in notebook['cells']:
-            if cell['cell_type'] == 'code' and cell.get('id') not in ('89044901', 'trend-comparison-run', 'trend-correlations'):
+            if cell['cell_type'] == 'code' and cell.get('id') not in ('89044901', 'trend-comparison-run', 'trend-correlations', 'trend-trading-diagnostics', 'trend-summary'):
                 exec(''.join(cell['source']), cls.env)
 
     @staticmethod
@@ -595,7 +595,7 @@ class TrendModelFunctionTests(unittest.TestCase):
 class TrendModelBacktestTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/01_main.ipynb'
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/06_main.ipynb'
         notebook = json.loads(path.read_text())
         cls.source = {
             cell['id']: ''.join(cell['source'])
@@ -631,10 +631,89 @@ class TrendModelBacktestTests(unittest.TestCase):
         })
         for name in ('momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change'):
             self.env[f'{name}_signal'] = lambda prices, params: pd.Series(1., index=prices.index)
-        levels, _, gross, _, _, start = self.env['simulate_strategies'](prices, marks, equity, fed)
+        levels, _, gross, _, _, start, diagnostics = self.env['simulate_strategies'](prices, marks, equity, fed)
         self.assertEqual(start, dates[2])
         np.testing.assert_allclose(levels['momentum'].iloc[:3], [1000., 998., 1003.8])
         self.assertAlmostEqual(gross['momentum'].iloc[1], 200 / 998)
+        self.assertEqual(diagnostics['momentum'].loc[dates[3], 'long entries'], 1)
+        self.assertEqual(diagnostics['momentum'].loc[dates[3], 'transactions'], 1)
+        self.assertAlmostEqual(diagnostics['momentum'].loc[dates[3], 'trading cost'], -2.)
+        self.assertAlmostEqual(diagnostics['momentum'].loc[dates[4], 'long'], 6.)
+        self.assertAlmostEqual(diagnostics['momentum'].loc[dates[4], 'roll cost'], -.2)
+
+    def test_reversals_resizes_and_attribution(self):
+        dates = pd.bdate_range('2020-01-06', periods=8)
+        prices = pd.DataFrame({'A': [100., 101., 102., 104., 107., 108., 109., 110.]}, index=dates)
+        marks = pd.DataFrame({'A': 100.}, index=dates)
+        targets = {dates[2]: 2., dates[3]: -3., dates[4]: -1., dates[5]: 0., dates[6]: 1.}
+        names = ('momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change')
+        self.env.update({
+            'contracts': pd.DataFrame({'point_value': [1.]}, index=['A']), 'ASSET_CLASSES': {'A': 'equity'},
+            'SIGNAL_PARAMETERS': dict.fromkeys(names, {}), 'RISK_LOOKBACK': 2, 'INITIAL_NAV_USD': 1000.,
+            'REBALANCE_DAYS': 1, 'TRANSACTION_COST_RATE': .01, 'ANNUAL_ROLL_COST_RATE': 0.,
+            '_positive_integer': lambda value, name: value,
+            'get_volatility_target': lambda dates, returns, calendar: pd.Series(.1, index=dates),
+            'position_sizing': lambda window, points, signal, nav, target, classes, marks: pd.Series(targets[window.index[-1]], index=window.columns),
+            'cap_positions': lambda positions, marks, points, nav: positions,
+        })
+        for name in names:
+            self.env[f'{name}_signal'] = lambda prices, params: pd.Series(1., index=prices.index)
+        levels, _, _, _, _, _, diagnostics = self.env['simulate_strategies'](
+            prices, marks, pd.Series(100., index=dates), pd.Series(0., index=dates))
+        daily = diagnostics['momentum']
+        self.assertEqual(daily['long entries'].sum(), 2)
+        self.assertEqual(daily['short entries'].sum(), 1)
+        self.assertEqual(daily['transactions'].sum(), 5)
+        self.assertEqual(daily.loc[dates[4], 'short contracts'], 3)
+        self.assertAlmostEqual(daily['long'].sum(), 6.)
+        self.assertAlmostEqual(daily['short'].sum(), -4.)
+        self.assertAlmostEqual(daily['trading cost'].sum(), -11.)
+        self.assertAlmostEqual(levels['momentum'].iloc[-1], 991.)
+        self.assertAlmostEqual(daily.loc[dates[4], 'turnover'], 500 / 998)
+
+    def test_trading_summary_matches_comparison_anchor(self):
+        dates = pd.to_datetime(['2020-01-31', '2020-02-01', '2020-02-28', '2020-03-31'])
+        levels = pd.DataFrame({'model': [100., 110., 105., 115.]}, index=dates)
+        daily = pd.DataFrame({
+            'long': [50., 11., 0., 9.], 'short': [0., 0., -4., 0.], 'cash': [0., 1., 0., 1.],
+            'trading cost': [0., -2., 0., 0.], 'roll cost': [0., 0., -1., 0.],
+            'long entries': [1, 0, 0, 0], 'short entries': [0, 1, 0, 0],
+            'transactions': [1, 1, 0, 0], 'turnover': [9., .1, 0., 0.],
+            'long contracts': [99, 0, 2, 4], 'short contracts': [0, 3, 0, 0],
+        }, index=dates)
+        attribution, trading = self.env['summarize_trading'](
+            {'model': daily}, levels, dates[0], dates[-1], 2)
+        self.assertAlmostEqual(attribution.loc['model', 'long'], .2)
+        self.assertAlmostEqual(attribution.loc['model', 'short'], -.04)
+        self.assertAlmostEqual(attribution.loc['model', 'cash'], .02)
+        self.assertAlmostEqual(attribution.loc['model', 'trading cost'], -.02)
+        self.assertAlmostEqual(attribution.loc['model', 'roll cost'], -.01)
+        self.assertAlmostEqual(attribution.loc['model', 'total'], .15)
+        self.assertEqual(trading.loc['model', 'long entries'], 0)
+        self.assertEqual(trading.loc['model', 'short entries'], 1)
+        self.assertAlmostEqual(trading.loc['model', 'annual turnover / NAV'], .6)
+        self.assertEqual(trading.loc['model', 'median long contracts'], 2)
+        self.assertEqual(trading.loc['model', 'median short contracts'], 0)
+
+    def test_attribution_displays_signed_shares_and_undefined_zero_total(self):
+        attribution = pd.DataFrame({
+            'long': [2., 2., 1.], 'short': [-.5, -1., -1.], 'cash': [0., 0., 0.],
+            'trading cost': [0., 0., 0.], 'roll cost': [0., 0., 0.], 'total': [1., -2., 0.],
+        }, index=['gain', 'loss', 'zero'])
+        tables = []
+        env = {'pd': pd, 'np': np, 'diagnostics': None, 'strategy_levels': None,
+               'anchor_month': None, 'end_month': None, 'comparison': [1], 'sample': 'test',
+               'summarize_trading': lambda *args: (attribution, pd.DataFrame()),
+               'display': tables.append, 'print': lambda *args: None}
+        exec(self.source['trend-trading-diagnostics'], env)
+        result = tables[0]
+        self.assertEqual(result.loc['gain', 'long / total (%)'], 200.)
+        self.assertEqual(result.loc['gain', 'short / total (%)'], -50.)
+        self.assertEqual(result.loc['loss', 'long / total (%)'], -100.)
+        self.assertEqual(result.loc['loss', 'short / total (%)'], 50.)
+        self.assertTrue(pd.isna(result.loc['zero', 'long / total (%)']))
+        self.assertTrue(pd.isna(result.loc['zero', 'short / total (%)']))
+        self.assertEqual(result.loc['gain', 'total'], 100.)
 
     def test_summary_includes_initial_wealth_in_drawdown(self):
         dates = pd.date_range('2020-01-31', periods=3, freq='ME')
@@ -644,6 +723,29 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertAlmostEqual(summary.loc['equity', 'Max drawdown'], -.5)
         self.assertAlmostEqual(summary.loc['equity', 'CAGR'], .5 ** 4 - 1)
         self.assertTrue(pd.isna(summary.loc['equity', 'Information ratio']))
+
+    def test_final_summary_uses_daily_anchor_and_monthly_portfolio(self):
+        months = pd.to_datetime(['2020-02-29', '2020-03-31'])
+        comparison = pd.DataFrame({
+            'trend: momentum': [-.1, .2], '100% equities': [.1, -.1],
+            '60/40': [-.1, .1], '60/20/20: momentum': [-.05, .1],
+        }, index=months)
+        levels = pd.DataFrame({'momentum': [150., 100., 80., 90., 108.]},
+                              index=pd.to_datetime(['2020-01-30', '2020-01-31', '2020-02-03', '2020-02-28', '2020-03-31']))
+        tables = []
+        env = {'pd': pd, 'comparison': comparison, 'strategy_levels': levels,
+               'anchor_month': pd.Timestamp('2020-01-31'), 'end_month': months[-1],
+               'SIGNAL_PARAMETERS': {'momentum': {}}, 'monthly': pd.DataFrame({'cash': 0., 'equity': comparison['100% equities']}),
+               'summary_metrics': self.env['summary_metrics'], 'sample': 'test',
+               'display': tables.append, 'print': lambda *args: None}
+        exec(self.source['trend-summary'], env)
+        summary = env['performance_summary']
+        self.assertAlmostEqual(summary.loc['momentum', 'Standalone max drawdown, daily (%)'], -20.)
+        self.assertAlmostEqual(summary.loc['momentum', 'Monthly equity correlation'], -1.)
+        self.assertAlmostEqual(summary.loc['momentum', '60/20/20 max drawdown, monthly (%)'], -5.)
+        self.assertAlmostEqual(summary.loc['60/40 benchmark', '60/20/20 max drawdown, monthly (%)'], -10.)
+        self.assertTrue(pd.isna(summary.loc['60/40 benchmark', 'Standalone CAGR (%)']))
+        self.assertEqual(len(tables), 1)
 
     def test_growth_and_rolling_charts_include_both_benchmarks(self):
         from unittest.mock import patch
@@ -736,7 +838,8 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertTrue(rolling['trend: donchian'].isna().all())
         self.assertEqual(len(figures), 2)
         self.assertEqual(figures[0].axes[0].images[0].get_array().shape, (8, 8))
-        self.assertEqual(len(figures[1].axes), 6)
+        self.assertEqual(len(figures[1].axes), 1)
+        self.assertEqual(len(figures[1].axes[0].get_legend().get_texts()), 6)
 
         env['comparison'] = comparison.drop(dates[5])
         with self.assertRaisesRegex(ValueError, 'consecutive monthly'):
@@ -761,7 +864,7 @@ class TrendModelBacktestTests(unittest.TestCase):
             self.env[f'{name}_signal'] = lambda prices, params: pd.Series(1., index=prices.index)
         equity = pd.Series(100., index=dates)
         fed = pd.Series(0., index=dates)
-        _, _, gross, markets, _, _ = self.env['simulate_strategies'](prices, marks, equity, fed)
+        _, _, gross, markets, _, _, _ = self.env['simulate_strategies'](prices, marks, equity, fed)
         self.assertEqual(gross.loc[dates[4], 'momentum'], 3.)
         self.assertEqual(markets.loc[dates[5], 'momentum'], 1.8)
 
@@ -769,7 +872,7 @@ class TrendModelBacktestTests(unittest.TestCase):
 class BenchmarkVolatilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/01_main.ipynb'
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/06_main.ipynb'
         notebook = json.loads(path.read_text())
         cls.env = {}
         for cell_id in ('research-parameters', 'benchmark-volatility'):

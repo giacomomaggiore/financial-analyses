@@ -170,7 +170,7 @@ All 15 new level/price files passed schema, finite/positive-value, ordering and 
 
 ## 2026-11-09: uncalibrated NAV validation and daily model
 
-The [main notebook](../01_main.ipynb) now compares its uncalibrated monthly synthetic proxy with official accumulating USD NAV. The earlier fitted market-price adjustment has been removed. The 1985–2026 portfolio calculation remains unchanged: 10.47% proxy CAGR. The NAV comparison still has 21 monthly returns, December 2024–August 2026: correlation 0.9902 and annualized tracking error 1.75%. The NAV observation dates are displayed because the original indices and fund do not always have the same month-end valuation day. A 0% / 0.5% / 1% annual drag-per-bond-notional sensitivity is shown separately; it is not an estimate of actual futures costs.
+The [main notebook](../03_main.ipynb) now compares its uncalibrated monthly synthetic proxy with official accumulating USD NAV. The earlier fitted market-price adjustment has been removed. The 1985–2026 portfolio calculation remains unchanged: 10.47% proxy CAGR. The NAV comparison still has 21 monthly returns, December 2024–August 2026: correlation 0.9902 and annualized tracking error 1.75%. The NAV observation dates are displayed because the original indices and fund do not always have the same month-end valuation day. A 0% / 0.5% / 1% annual drag-per-bond-notional sensitivity is shown separately; it is not an estimate of actual futures costs.
 
 ### Dividend and data reconciliation
 

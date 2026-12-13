@@ -1,5 +1,9 @@
 # Work log
 
+## 2026-12-13 — Combine rolling correlation charts
+
+Combined the six rolling equity correlations into one chart with distinct colors and a legend; the correlation calculations and heatmap are unchanged. Validated the chart with synthetic monthly returns; no market-data backtest was rerun. Rerun the correlation cell to refresh its plots.
+
 ## 2026-12-10 — Implement signal and sizing functions
 
 Added shared parameters, six close-time signal functions, input validation, and covariance-aware inverse-volatility sizing for one market or an aligned basket. The agreed baseline rejects gaps over seven calendar days and rounds whole contracts toward zero; targets and signals are not executions. The Kalman and directional-change baselines use 63 prior point changes; the OLS threshold and Kalman variance ratios are illustrative. Compared the Kalman filter with an independent statsmodels filter and added focused tests for warm-up, causality, state, risk scaling, rounding, and invalid input. On the pinned ten-market snapshot through 2024-03-28, a common-close smoke test with a fixed 10% target found all six functions risk-ready from 2002-08-13; no trades or performance results were saved. Exchange calendars, asynchronous-mark effects, common eligibility, the basket choice, and the target/execution/cost assumptions remain open. Data loading and backtesting are not implemented.
@@ -111,3 +115,27 @@ Removed only the five-year portfolio rolling-return chart; retained the five-yea
 ## 2026-12-13 — Fix rolling-window parameter
 
 Changed the configured five-year rolling window from an integer to a one-element tuple so the reporting loop can iterate over it. Validated the configured window and rolling calculation with synthetic monthly returns and a focused chart regression test; no market-data backtest was rerun. Saved reporting output still contains the earlier error and must be refreshed by rerunning the parameter and reporting cells.
+
+## 2026-12-13 — Review signal performance and equity diversification
+
+Replayed all notebook code from the repository root on the pinned `36bdd8ee898cdb8d402f10c1f02f3d8e5224f1ced577070c7ed8321101f89b5d` snapshot (266 USD monthly returns, February 2002–March 2024). Compared daily standalone drawdowns, rolling and downside equity relationships, selected stress episodes, two equal-length subsamples, and a 60/20/20 equities/bonds/cash control with the same quarterly resets. Momentum led full-sample CAGR; Donchian had the smallest standalone daily drawdown. Every trend blend reduced full-sample monthly maximum drawdown versus 60/40, but none beat 60/40 in February–March 2020. The signal-family effect remains confounded with effective speed and mediated by exposure and trading costs; matched-speed, cost attribution and out-of-sample tests remain open. No notebook code or outputs were changed during this review.
+
+## 2026-12-13 — Add attribution and trading diagnostics
+
+Recorded per-strategy long and short futures P&L, cash interest, trading and roll costs, sign-transition entries, market-level fills, traded notional and daily contract totals. Reported cumulative contributions reconciled to NAV, annualized turnover and daily position medians over the common monthly comparison sample; the definitions and limitations are beside the tables. Added the requested dynamic final performance and diversification summary. Re-executed the full notebook on the `36bdd8ee898cdb8d402f10c1f02f3d8e5224f1ced577070c7ed8321101f89b5d` snapshot and saved only the two new outputs; earlier outputs were preserved. The final table reproduces the previously reported rounded results. All 50 project 06 tests passed, including reversal, resizing, anchor-period, attribution and summary checks. An additional unrelated project 05 test, `test_summary_episode_average_includes_unrecovered_drawdown`, failed (-0.15 versus -0.25); it was not changed. Simulated roll drag is not an observed roll transaction; contract totals combine instruments with different sizes.
+
+## 2026-12-13 — Add long and short shares of net return
+
+Added long and short cumulative contributions divided by signed total return to the attribution table. Negative totals reverse the signs; zero totals are undefined. Re-executed the notebook on the pinned `36bdd8ee898cdb8d402f10c1f02f3d8e5224f1ced577070c7ed8321101f89b5d` snapshot, verified the existing displayed contributions, and refreshed only the attribution output. Focused tests cover positive, negative and zero totals. No market-data assumptions changed.
+
+## 2026-12-13 — Align project filenames
+
+Renamed the notebook and guide to match project 06 and updated links and test paths, preserving existing edits. Verified notebook JSON and project links. The trend test suite passed using an existing Jinja installation; the shared environment lacks Jinja. The analysis was not rerun.
+
+## 2026-12-13 — Explain implementation cell
+
+Added line-by-line comments and function rationales to the data-loading, simulation and reporting implementation cell. Verified all 263 code lines have explanations, the executable AST is unchanged, the notebook schema and code compile, and all 51 trend-following tests pass. Existing outputs were preserved; no market-data backtest was rerun.
+
+## 2026-12-13 — Declare styling dependency
+
+Added Jinja2 to the shared requirements after reproducing the final table's missing-dependency error with the traceback's Python 3.12 interpreter. Verified formatted Styler HTML using Jinja2 3.1.6 in an isolated session directory; the shared environment was not modified. Install the updated dependency into the notebook kernel and rerun to refresh the saved error output. The analysis was not rerun. Pip also reported pre-existing Streamlit dependency conflicts in the interpreter environment.

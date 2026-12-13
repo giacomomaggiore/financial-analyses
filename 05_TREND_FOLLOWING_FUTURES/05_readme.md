@@ -1,6 +1,6 @@
 # 05 — Diversified futures trend following
 
-**Goal and method.** Simulate one EMA-filtered breakout rule across 15 candidate futures markets with staggered eligibility, risk sizing, costs, and cash collateral. The [notebook](01_main.ipynb) compares it with MSCI World Net Return USD and SG Trend, and includes sensitivity and attribution.
+**Goal and method.** Simulate one EMA-filtered breakout rule across 15 candidate futures markets with staggered eligibility, risk sizing, costs, and cash collateral. The [notebook](05_main.ipynb) compares it with MSCI World Net Return USD and SG Trend, and includes sensitivity and attribution.
 
 **Findings.** The updated [audit](NOTES/trend_following_futures_audit.md) records 9.39% simulated CAGR versus 7.20% for the equity index on the risk-ready daily comparison. The saved common-month comparison with SG Trend reports 0.72 correlation, with higher modeled volatility. Provider marks, gap exits, and modeled costs limit any implementation claim.
 

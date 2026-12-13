@@ -6,10 +6,10 @@ This repository is a shared workspace for independent financial and investment a
 
 ## Repository Structure
 
-- Give each analysis a root folder named `NN_PROJECT_NAME`. The number identifies the project, not the notebook. Use `01_main.ipynb` for the entry notebook and `01_readme.md` for the project brief and agent handoff. A prose-only project does not need a notebook.
+- Give each analysis a root folder named `NN_PROJECT_NAME`. Use the same number in `NN_main.ipynb` for the entry notebook and `NN_readme.md` for the project brief and agent handoff. A prose-only project does not need a notebook.
 - Save project deliverables in its `OUTPUT/` (figures in `OUTPUT/images/`). Keep drafts, methodology, findings, and other supporting notes in `NOTES/`. Keep raw market data in shared `data/`, reusable Python in shared `helpers/`, and papers in [SOURCE/](SOURCE/README.md).
 - Use the root `requirements.txt` and the same Python/Jupyter environment for all projects. Run from the repository root or the project folder. Run shared downloaders from the repository root. Do not duplicate shared inputs or create per-project environments.
-- Read the target project's `01_readme.md`, `NOTES/LOG.md`, and relevant source before making changes. Never require running another project's notebook or reading its generated output as an input. Cross-project links may document prior work; share data and generic helpers instead of coupling the runs.
+- Read the target project's `NN_readme.md`, `NOTES/LOG.md`, and relevant source before making changes. Never require running another project's notebook or reading its generated output as an input. Cross-project links may document prior work; share data and generic helpers instead of coupling the runs.
 - Append a dated entry to `NOTES/LOG.md` after every meaningful work session or human commit affecting that project. Include what changed, why, validation, and unresolved findings. Skip trivial edits; create `NOTES/` when needed. Update the project brief when inputs, results, or reproduction steps change.
 
 Create project-local output directories before writing results. Do not overwrite another project's data products or notes. If a shared change is needed, identify affected projects, confirm the scope with Giacomo, and validate the affected consumers.

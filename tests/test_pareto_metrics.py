@@ -8,7 +8,7 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOK = json.loads((ROOT / "03_PARETO_SUPERIORITY_90_60/01_main.ipynb").read_text())
+NOTEBOOK = json.loads((ROOT / "03_PARETO_SUPERIORITY_90_60/03_main.ipynb").read_text())
 namespace = {"np": np, "pd": pd}
 for cell in NOTEBOOK["cells"]:
     if cell["cell_type"] != "code":

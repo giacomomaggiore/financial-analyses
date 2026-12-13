@@ -1,6 +1,6 @@
 # 03 — Global 90/60 and managed futures
 
-**Goal and method.** Compare two-thirds NTSG-inspired 90/60 core plus one-third managed futures against 60/40 and developed-market equities. The [notebook](01_main.ipynb) has quarterly rebalancing, trading costs, USD and unhedged EUR panels, drawdowns, rolling statistics, and a paired block bootstrap.
+**Goal and method.** Compare two-thirds NTSG-inspired 90/60 core plus one-third managed futures against 60/40 and developed-market equities. The [notebook](03_main.ipynb) has quarterly rebalancing, trading costs, USD and unhedged EUR panels, drawdowns, rolling statistics, and a paired block bootstrap.
 
 **Findings.** In the saved January 1990–August 2026 USD run, the model returned 7.51% CAGR at 10.35% volatility versus 6.63% and 9.94% for 60/40. The 12-month-block interval for the CAGR advantage includes zero. Those are historical trade-offs, not Pareto dominance. The long history includes proxies; it was not historically investable as a set of ETFs.
 

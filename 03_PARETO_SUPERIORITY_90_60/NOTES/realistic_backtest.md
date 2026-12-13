@@ -1,6 +1,6 @@
 # Backtest assumption audit and implementation decisions
 
-**Decision date:** 10 November 2026. **Scope:** the current [90/60 + managed-futures notebook](../01_main.ipynb), not the older WTMF or BNDW experiments. The investor confirmed access to both European UCITS funds and US-listed DBMF, realistic trading costs, and no personal capital-gains taxation. Product access is assumed, not a conclusion about citizenship, broker permissions, or tax eligibility.
+**Decision date:** 10 November 2026. **Scope:** the current [90/60 + managed-futures notebook](../03_main.ipynb), not the older WTMF or BNDW experiments. The investor confirmed access to both European UCITS funds and US-listed DBMF, realistic trading costs, and no personal capital-gains taxation. Product access is assumed, not a conclusion about citizenship, broker permissions, or tax eligibility.
 
 ## 1. Current research panel and optional comparison periods
 

@@ -5,13 +5,13 @@ Independent research by [Giacomo Maggiore](https://giacomomaggiore.com). For per
 | Project | Start here |
 | --- | --- |
 | 01 — Model portfolio backtest | [Project guide](01_MODEL_PORTFOLIO_BACKTEST/01_readme.md) |
-| 02 — Model portfolio factor regression | [Project guide](02_MODEL_PORTFOLIO_FACTOR_REGRESSION/01_readme.md) |
-| 03 — Global 90/60 and managed futures | [Project guide](03_PARETO_SUPERIORITY_90_60/01_readme.md) |
-| 04 — Economics after AI | [Project guide](04_ECONOMICS_POST_AI/01_readme.md) |
-| 05 — Diversified futures trend following | [Project guide](05_TREND_FOLLOWING_FUTURES/01_readme.md) |
-| 06 — Comparing trend signals | [Project guide](06_TREND_MODELS/01_readme.md) |
+| 02 — Model portfolio factor regression | [Project guide](02_MODEL_PORTFOLIO_FACTOR_REGRESSION/02_readme.md) |
+| 03 — Global 90/60 and managed futures | [Project guide](03_PARETO_SUPERIORITY_90_60/03_readme.md) |
+| 04 — Economics after AI | [Project guide](04_ECONOMICS_POST_AI/04_readme.md) |
+| 05 — Diversified futures trend following | [Project guide](05_TREND_FOLLOWING_FUTURES/05_readme.md) |
+| 06 — Comparing trend signals | [Project guide](06_TREND_MODELS/06_readme.md) |
 
-Each project owns its `01_main.ipynb` (if it has one), `01_readme.md`, `OUTPUT/`, and supporting `NOTES/`. Read the project guide before running or changing the analysis. See [CLAUDE.md](CLAUDE.md) for research, logging, and agent rules.
+Each project owns its `NN_main.ipynb` (if it has one), `NN_readme.md`, `OUTPUT/`, and supporting `NOTES/`, using the project folder's number. Read the project guide before running or changing the analysis. See [CLAUDE.md](CLAUDE.md) for research, logging, and agent rules.
 
 ## Shared setup
 

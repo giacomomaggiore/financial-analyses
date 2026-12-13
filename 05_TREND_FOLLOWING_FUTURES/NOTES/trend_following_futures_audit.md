@@ -6,7 +6,7 @@
 
 **Decision: revise before publishing a performance conclusion.** The saved result reproduces: the simulated futures strategy earned **10.51% CAGR** versus **6.40%** for the equity proxy. The breakout does not appear to trade on the price that triggered it. The consequential problems are elsewhere: the comparison starts before the futures portfolio can take risk; having a dated mark is treated as permission to trade; two live holdings disappear at a data break; and the return ranking is exceptionally sensitive to how much trading costs. The evidence supports an illustrative historical simulation, not a claim of unbiased, implementable, or reliably superior performance.
 
-Audit date: 2026-11-22. Scope: [complete notebook](../01_main.ipynb), its saved outputs, selected interactive cell, the specific series used by the simulation, [acquisition code](../../helpers/download_trend_following_data.py), [source notes](./trend_following_futures.md), and [strategy guide](05.1_trend_following_guides.md). This is a study audit, not a requirement to build a trading system. The notebook and its data were not changed.
+Audit date: 2026-11-22. Scope: [complete notebook](../05_main.ipynb), its saved outputs, selected interactive cell, the specific series used by the simulation, [acquisition code](../../helpers/download_trend_following_data.py), [source notes](./trend_following_futures.md), and [strategy guide](05.1_trend_following_guides.md). This is a study audit, not a requirement to build a trading system. The notebook and its data were not changed.
 
 ## 1. What was reproduced
 
