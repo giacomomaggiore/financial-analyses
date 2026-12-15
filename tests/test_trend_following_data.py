@@ -419,7 +419,7 @@ class TrendModelFunctionTests(unittest.TestCase):
         notebook = json.loads(path.read_text())
         cls.env = {}
         for cell in notebook['cells']:
-            if cell['cell_type'] == 'code' and cell.get('id') not in ('89044901', 'trend-comparison-run', 'trend-correlations', 'trend-trading-diagnostics', 'trend-summary'):
+            if cell['cell_type'] == 'code' and cell.get('id') not in ('89044901', 'trend-comparison-run', 'paired-sharpe-comparisons', 'trend-correlations', 'trend-trading-diagnostics', 'trend-summary'):
                 exec(''.join(cell['source']), cls.env)
 
     @staticmethod
@@ -706,7 +706,7 @@ class TrendModelBacktestTests(unittest.TestCase):
                'summarize_trading': lambda *args: (attribution, pd.DataFrame()),
                'display': tables.append, 'print': lambda *args: None}
         exec(self.source['trend-trading-diagnostics'], env)
-        result = tables[0]
+        result = tables[0].data
         self.assertEqual(result.loc['gain', 'long / total (%)'], 200.)
         self.assertEqual(result.loc['gain', 'short / total (%)'], -50.)
         self.assertEqual(result.loc['loss', 'long / total (%)'], -100.)
@@ -714,6 +714,41 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertTrue(pd.isna(result.loc['zero', 'long / total (%)']))
         self.assertTrue(pd.isna(result.loc['zero', 'short / total (%)']))
         self.assertEqual(result.loc['gain', 'total'], 100.)
+
+    def test_reporting_tables_format_missing_values_and_counts(self):
+        tables = []
+        exposure_source = self.source['trend-comparison-run']
+        exposure_source = exposure_source[exposure_source.index('exposure_check = pd.DataFrame({'):
+                                          exposure_source.index('wealth = (1 + comparison).cumprod()')]
+        env = {
+            'pd': pd, 'market_exposure': pd.DataFrame({'model': [1.23456, 2.1]}),
+            'gross_exposure': pd.DataFrame({'model': [4., 5.1]}),
+            'MAX_MARKET_NOTIONAL_TO_NAV': 2., 'MAX_GROSS_NOTIONAL_TO_NAV': 5.,
+            'risk_shares': pd.DataFrame({'strategy': ['model'], 'share': [.23456], 'target': [.2]}),
+            'display': tables.append, 'print': lambda *args: None,
+        }
+        exec(exposure_source, env)
+        self.assertIn('>2.100</td>', tables[0].to_html())
+        self.assertIn('>1</td>', tables[0].to_html())
+        self.assertIn('>0.0346</td>', tables[1].to_html())
+
+        tables.clear()
+        attribution = pd.DataFrame({'long': [0.1234], 'total': [np.nan]}, index=['model'])
+        trading = pd.DataFrame({
+            'long entries': [3], 'short entries': [1], 'transactions': [4],
+            'annual turnover / NAV': [2.345], 'median long contracts': [2.5],
+            'median short contracts': [np.nan],
+        }, index=['model'])
+        env = {'pd': pd, 'np': np, 'diagnostics': None, 'strategy_levels': None,
+               'anchor_month': None, 'end_month': None, 'comparison': [1], 'sample': 'test',
+               'summarize_trading': lambda *args: (attribution, trading),
+               'display': tables.append, 'print': lambda *args: None}
+        exec(self.source['trend-trading-diagnostics'], env)
+        self.assertIn('>12.34</td>', tables[0].to_html())
+        self.assertIn('>—</td>', tables[0].to_html())
+        self.assertIn('>3</td>', tables[1].to_html())
+        self.assertIn('>2.50</td>', tables[1].to_html())
+        self.assertIn('>—</td>', tables[1].to_html())
 
     def test_summary_includes_initial_wealth_in_drawdown(self):
         dates = pd.date_range('2020-01-31', periods=3, freq='ME')
@@ -782,7 +817,8 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertNotIn('Portfolios: 5-year rolling annualized return', titles)
         self.assertIn('Portfolios: 1-year rolling annualized return', titles)
         self.assertIn('Portfolios: 3-year rolling annualized return', titles)
-        self.assertIn('60/20/20: momentum', tables[-1].index)
+        self.assertIn('60/20/20: momentum', tables[-1].data.index)
+        self.assertIn('>13</td>', tables[-1].to_html())
         for labels in plots:
             self.assertEqual(labels.count('100% equities'), 1)
             self.assertEqual(labels.count('60/40'), 1)
@@ -796,7 +832,7 @@ class TrendModelBacktestTests(unittest.TestCase):
         with patch.object(plt, 'show', side_effect=capture_plot):
             exec(source, env)
         self.assertIn('Trend strategies: 5-year rolling annualized return', titles)
-        self.assertIn('60/20/20: momentum', tables[-1].index)
+        self.assertIn('60/20/20: momentum', tables[-1].data.index)
 
     def test_correlation_matrix_and_rolling_equity_plots(self):
         from unittest.mock import patch
@@ -867,6 +903,78 @@ class TrendModelBacktestTests(unittest.TestCase):
         _, _, gross, markets, _, _, _ = self.env['simulate_strategies'](prices, marks, equity, fed)
         self.assertEqual(gross.loc[dates[4], 'momentum'], 3.)
         self.assertEqual(markets.loc[dates[5], 'momentum'], 1.8)
+
+
+class PairedSharpeBootstrapTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/06_main.ipynb'
+        notebook = json.loads(path.read_text())
+        cell = next(cell for cell in notebook['cells'] if cell['id'] == 'paired-sharpe-comparisons')
+        tree = ast.parse(''.join(cell['source']))
+        definitions = ast.Module(body=[node for node in tree.body if isinstance(node, ast.FunctionDef)], type_ignores=[])
+        cls.env = {'np': np, 'pd': pd}
+        exec(compile(definitions, str(path), 'exec'), cls.env)
+
+    def setUp(self):
+        rng = np.random.default_rng(42)
+        common = rng.normal(0.004, 0.03, 60)
+        self.returns = pd.DataFrame({
+            'a': common + rng.normal(0.002, 0.01, 60),
+            'b': common + rng.normal(-0.001, 0.01, 60),
+            'base': common,
+        }, index=pd.date_range('2010-01-31', periods=60, freq='ME'))
+
+    def test_bootstrap_matches_observed_differences_and_preserves_pairing(self):
+        calculate = self.env['paired_sharpe_bootstrap']
+        result = calculate(self.returns, ['a', 'b'], ['base'], 3, resamples=200, seed=12)
+        expected = self.returns.mean() / self.returns.std(ddof=1) * np.sqrt(12)
+        self.assertAlmostEqual(result.loc[('base', 'a'), 'Sharpe difference'], expected['a'] - expected['base'])
+        self.assertEqual(result.index.names, ['Benchmark', 'Strategy'])
+        self.assertTrue(result.equals(calculate(self.returns, ['a', 'b'], ['base'], 3, resamples=200, seed=12)))
+        self.assertTrue((result['95% CI lower'] < result['95% CI upper']).all())
+        scaled = self.returns * 2
+        pd.testing.assert_frame_equal(result, calculate(scaled, ['a', 'b'], ['base'], 3, resamples=200, seed=12))
+
+    def test_stepdown_matches_direct_maximum_calculation(self):
+        observed = np.array([1.2, 2.1, -0.2])
+        draws = np.array([[0.5, 2.5, 0.], [1.4, 0.1, 0.7], [0.2, -1., -0.5], [2., 1., 0.]])
+        order = np.argsort(-observed)
+        expected = np.zeros(3)
+        previous = 0.
+        for rank, index in enumerate(order):
+            exceedances = sum(max(row[order[rank:]]) >= observed[index] for row in draws)
+            previous = max(previous, (1 + exceedances) / (len(draws) + 1))
+            expected[index] = previous
+        np.testing.assert_allclose(self.env['stepdown_adjusted_p'](observed, draws), expected)
+
+    def test_paired_hac_matches_direct_influence_calculation(self):
+        values = self.returns[['a', 'base']].to_numpy()
+        influences = []
+        for column in values.T:
+            centered = column - column.mean()
+            variance = column.var(ddof=1)
+            sharpe = column.mean() / np.sqrt(variance)
+            influences.append(centered / np.sqrt(variance) - sharpe * (centered ** 2 - variance) / (2 * variance))
+        paired = influences[0] - influences[1]
+        paired -= paired.mean()
+        n = len(paired)
+        long_run = np.dot(paired, paired) / n
+        for lag in (1, 2):
+            long_run += 2 * (1 - lag / 3) * np.dot(paired[lag:], paired[:-lag]) / n
+        _, standard_error = self.env['sharpe_difference_statistics'](values[None, :, :], [0], [1], 2)
+        self.assertAlmostEqual(standard_error[0, 0], np.sqrt(12 * long_run / n))
+
+    def test_invalid_samples_and_identical_comparisons_are_rejected(self):
+        calculate = self.env['paired_sharpe_bootstrap']
+        with self.assertRaisesRegex(ValueError, 'consecutive'):
+            calculate(self.returns.drop(self.returns.index[4]), ['a'], ['base'], 3, 100)
+        identical = self.returns.copy()
+        identical['a'] = identical['base']
+        with self.assertRaisesRegex(ValueError, 'HAC variance'):
+            calculate(identical, ['a'], ['base'], 3, 100)
+        with self.assertRaisesRegex(ValueError, 'Block length'):
+            calculate(self.returns, ['a'], ['base'], 0, 100)
 
 
 class BenchmarkVolatilityTests(unittest.TestCase):

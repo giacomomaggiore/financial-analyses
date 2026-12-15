@@ -1,5 +1,13 @@
 # Work log
 
+## 2026-12-15 — Compare paired portfolio Sharpes
+
+Replaced the pooled PSR/DSR cell with paired studentized circular-block-bootstrap Sharpe comparisons of all six 60/20/20 variants against 60/40, 100% equities and a rebalanced 60/20/20 equity/bond/cash control. Added individual two-sided 95% intervals and one-sided Romano–Wolf-style stepdown adjusted p-values across all 18 comparisons, with six-month primary and three-/twelve-month sensitivity blocks, 10,000 resamples per setting and seed 20261215. Documented assumptions and interpretation in [paired_sharpe.md](paired_sharpe.md). Reproduced 266 months, February 2002–March 2024, with input fingerprint `36bdd8ee898cdb8d402f10c1f02f3d8e5224f1ced577070c7ed8321101f89b5d`; saved the new output only. Momentum vs 60/40: annualized Sharpe difference +0.1646, individual interval [0.0203, 0.3317], adjusted p 0.0940. No comparison rejects at 5% familywise in any displayed block setting. Four focused tests passed for the paired statistic, HAC estimate, stepdown algorithm and invalid inputs; notebook schema and syntax passed. The full trend test file ran 56 tests with one unrelated existing attribution-display error: the test expects a `long / total (%)` column absent from the current reporting cell. The adjustment excludes prior unrecorded trials and hindsight universe selection; in-sample simulated returns do not establish live performance.
+
+## 2026-12-14 — Add probabilistic and deflated Sharpe ratios
+
+Filled the two cells before Correlations with the methodology and results for six standalone strategies, six 60/20/20 variants, 60/40, and 100% equities. PSR uses a zero excess Sharpe hurdle; DSR uses a common pooled 14-trial hurdle of 0.1438 in monthly Sharpe units. Recomputed 266 USD monthly observations (February 2002–March 2024, input fingerprint `36bdd8ee898cdb8d402f10c1f02f3d8e5224f1ced577070c7ed8321101f89b5d`), checked all rows against SciPy and the existing annualized Sharpe calculation, and verified rejection of short, gapped, and zero-volatility samples. Saved only the new table. The hurdle assumes independent trials and does not account for unreported research trials or the hindsight-selected universe; neither statistic adjusts for serial dependence.
+
 ## 2026-12-13 — Combine rolling correlation charts
 
 Combined the six rolling equity correlations into one chart with distinct colors and a legend; the correlation calculations and heatmap are unchanged. Validated the chart with synthetic monthly returns; no market-data backtest was rerun. Rerun the correlation cell to refresh its plots.
@@ -139,3 +147,7 @@ Added line-by-line comments and function rationales to the data-loading, simulat
 ## 2026-12-13 — Declare styling dependency
 
 Added Jinja2 to the shared requirements after reproducing the final table's missing-dependency error with the traceback's Python 3.12 interpreter. Verified formatted Styler HTML using Jinja2 3.1.6 in an isolated session directory; the shared environment was not modified. Install the updated dependency into the notebook kernel and rerun to refresh the saved error output. The analysis was not rerun. Pip also reported pre-existing Streamlit dependency conflicts in the interpreter environment.
+
+## 2026-12-14 — Style notebook tables
+
+Applied the final summary's pandas Styler display to the exposure, risk-share, monthly statistics, rolling-return, attribution and trading tables, preserving their existing numeric precision and displaying missing values as an em dash. Verified rendered formatting and counts with synthetic inputs; 51 of 52 trend tests passed. The signed-attribution-share test failed before and after this change because the current notebook no longer creates those columns. The analysis was not rerun; existing saved outputs must be refreshed by rerunning the notebook.
