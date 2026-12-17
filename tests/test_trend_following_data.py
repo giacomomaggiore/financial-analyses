@@ -1,6 +1,8 @@
 import ast
 import json
+import math
 from pathlib import Path
+from statistics import NormalDist
 import tempfile
 import unittest
 
@@ -419,7 +421,7 @@ class TrendModelFunctionTests(unittest.TestCase):
         notebook = json.loads(path.read_text())
         cls.env = {}
         for cell in notebook['cells']:
-            if cell['cell_type'] == 'code' and cell.get('id') not in ('89044901', 'trend-comparison-run', 'paired-sharpe-comparisons', 'trend-correlations', 'trend-trading-diagnostics', 'trend-summary'):
+            if cell['cell_type'] == 'code' and cell.get('id') not in ('89044901', 'trend-comparison-run', 'monthly-active-returns', 'paired-sharpe-comparisons', 'standalone-sharpe-ratios', 'trend-correlations', 'trend-trading-diagnostics', 'trend-summary'):
                 exec(''.join(cell['source']), cls.env)
 
     @staticmethod
@@ -613,6 +615,11 @@ class TrendModelBacktestTests(unittest.TestCase):
         result = self.env['quarterly_portfolio'](returns, [0.6, 0.4])
         np.testing.assert_allclose(result, [0.6, 0., 0.6])
 
+    def test_simulation_rejects_misaligned_active_marks_before_using_them(self):
+        prices = pd.DataFrame({'A': [100.], 'B': [200.]}, index=pd.to_datetime(['2020-01-02']))
+        with self.assertRaisesRegex(ValueError, 'dates and markets in order'):
+            self.env['simulate_strategies'](prices, prices[['B', 'A']], None, None)
+
     def test_simulation_fills_next_close_and_charges_cost_and_roll(self):
         dates = pd.bdate_range('2020-01-06', periods=7)
         prices = pd.DataFrame({'A': [100., 101., 102., 104., 107., 108., 109.]}, index=dates)
@@ -640,6 +647,10 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertAlmostEqual(diagnostics['momentum'].loc[dates[3], 'trading cost'], -2.)
         self.assertAlmostEqual(diagnostics['momentum'].loc[dates[4], 'long'], 6.)
         self.assertAlmostEqual(diagnostics['momentum'].loc[dates[4], 'roll cost'], -.2)
+        for invalid in (0., np.inf, np.nan):
+            marks.iloc[-1, 0] = invalid
+            with self.assertRaisesRegex(ValueError, 'every evaluation close'):
+                self.env['simulate_strategies'](prices, marks, equity, fed)
 
     def test_reversals_resizes_and_attribution(self):
         dates = pd.bdate_range('2020-01-06', periods=8)
@@ -733,7 +744,7 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertIn('>0.0346</td>', tables[1].to_html())
 
         tables.clear()
-        attribution = pd.DataFrame({'long': [0.1234], 'total': [np.nan]}, index=['model'])
+        attribution = pd.DataFrame({'long': [0.1234], 'short': [0.0], 'total': [np.nan]}, index=['model'])
         trading = pd.DataFrame({
             'long entries': [3], 'short entries': [1], 'transactions': [4],
             'annual turnover / NAV': [2.345], 'median long contracts': [2.5],
@@ -759,6 +770,23 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertAlmostEqual(summary.loc['equity', 'CAGR'], .5 ** 4 - 1)
         self.assertTrue(pd.isna(summary.loc['equity', 'Information ratio']))
 
+    def test_summary_compounds_returns_and_excludes_partial_calendar_years(self):
+        dates = pd.date_range('2019-12-31', '2021-01-31', freq='ME')
+        returns = pd.DataFrame({'equity': [-.5, .1, -.2] + [0.] * 10 + [-.5]}, index=dates)
+        cash = pd.Series(0., index=dates)
+        summary = self.env['summary_metrics'](returns, cash, returns['equity'])
+        self.assertAlmostEqual(summary.loc['equity', 'Cumulative return'], -.78)
+        self.assertAlmostEqual(summary.loc['equity', 'Worst calendar-year return'], -.12)
+
+    def test_monthly_comparison_rejects_nonpositive_or_infinite_levels(self):
+        dates = pd.date_range('2020-01-31', periods=3, freq='ME')
+        equity = pd.Series(100., index=pd.date_range('2020-01-31', '2020-04-01'))
+        levels = pd.Series(1., index=dates)
+        for invalid in (0., -1., np.inf):
+            with self.assertRaisesRegex(ValueError, 'complete, finite and positive levels'):
+                self.env['make_monthly_returns'](levels.to_frame('model'), levels, equity,
+                                                 pd.Series([1., invalid, 1.], index=dates))
+
     def test_final_summary_uses_daily_anchor_and_monthly_portfolio(self):
         months = pd.to_datetime(['2020-02-29', '2020-03-31'])
         comparison = pd.DataFrame({
@@ -770,15 +798,16 @@ class TrendModelBacktestTests(unittest.TestCase):
         tables = []
         env = {'pd': pd, 'comparison': comparison, 'strategy_levels': levels,
                'anchor_month': pd.Timestamp('2020-01-31'), 'end_month': months[-1],
-               'SIGNAL_PARAMETERS': {'momentum': {}}, 'monthly': pd.DataFrame({'cash': 0., 'equity': comparison['100% equities']}),
-               'summary_metrics': self.env['summary_metrics'], 'sample': 'test',
+               'SIGNAL_PARAMETERS': {'momentum': {}}, 'sample': 'test',
+               'monthly_metrics': self.env['summary_metrics'](comparison, pd.Series(0., index=months),
+                                                              comparison['100% equities']),
                'display': tables.append, 'print': lambda *args: None}
         exec(self.source['trend-summary'], env)
         summary = env['performance_summary']
         self.assertAlmostEqual(summary.loc['momentum', 'Standalone max drawdown, daily (%)'], -20.)
         self.assertAlmostEqual(summary.loc['momentum', 'Monthly equity correlation'], -1.)
-        self.assertAlmostEqual(summary.loc['momentum', '60/20/20 max drawdown, monthly (%)'], -5.)
-        self.assertAlmostEqual(summary.loc['60/40 benchmark', '60/20/20 max drawdown, monthly (%)'], -10.)
+        self.assertAlmostEqual(summary.loc['momentum', 'Portfolio max drawdown, monthly (%)'], -5.)
+        self.assertAlmostEqual(summary.loc['60/40 benchmark', 'Portfolio max drawdown, monthly (%)'], -10.)
         self.assertTrue(pd.isna(summary.loc['60/40 benchmark', 'Standalone CAGR (%)']))
         self.assertEqual(len(tables), 1)
 
@@ -834,6 +863,67 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertIn('Trend strategies: 5-year rolling annualized return', titles)
         self.assertIn('60/20/20: momentum', tables[-1].data.index)
 
+    def test_annual_active_returns_compound_and_show_dated_events(self):
+        from unittest.mock import patch
+        import matplotlib.pyplot as plt
+
+        names = ['momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change']
+        dates = pd.date_range('2002-02-28', periods=266, freq='ME')
+        benchmark = np.linspace(-.05, .05, len(dates))
+        comparison = pd.DataFrame({'60/40': benchmark}, index=dates)
+        for i, name in enumerate(names):
+            comparison[f'60/20/20: {name}'] = benchmark + (i - 2) * .01
+        displayed = []
+        env = {'comparison': comparison, 'SIGNAL_PARAMETERS': dict.fromkeys(names), 'plt': plt,
+               'np': np, 'pd': pd, 'display': displayed.append}
+        exec(self.source['economic-events'], env)
+        with patch.object(plt, 'show'):
+            exec(self.source['monthly-active-returns'], env)
+        actual = env['annual_active_returns']
+        fig = env['fig']
+        self.assertEqual(actual.shape, (21, 6))
+        self.assertEqual(actual.index[0], pd.Timestamp('2003-12-31'))
+        self.assertEqual(actual.index[-1], pd.Timestamp('2023-12-31'))
+        for i, name in enumerate(names):
+            self.assertEqual(len(fig.axes[i].patches), 21)
+            for j, date in enumerate(actual.index):
+                rows = comparison.loc[str(date.year)]
+                expected = (1 + rows[f'60/20/20: {name}']).prod() - (1 + rows['60/40']).prod()
+                self.assertAlmostEqual(actual.iloc[j, i], expected)
+                self.assertAlmostEqual(fig.axes[i].patches[j].get_height(), expected * 100)
+            self.assertEqual(fig.axes[i].get_title(), name)
+            self.assertEqual(fig.axes[i].get_ylim(), fig.axes[0].get_ylim())
+            self.assertEqual(len(fig.axes[i].lines), len(env['visible_events']) + 1)
+            self.assertEqual([text.get_text() for text in fig.axes[i].texts],
+                             [f'{date:%b %Y}\n{label}' for date, label, _ in env['visible_events']])
+            self.assertTrue(all(text.get_fontsize() >= 8 and text.get_rotation() == 90
+                                for text in fig.axes[i].texts))
+            self.assertEqual([line.get_xdata()[0] for line in fig.axes[i].lines[1:]],
+                             [date for date, _, _ in env['visible_events']])
+        self.assertIn('percentage points', fig._supylabel.get_text())
+        self.assertIn('2008-09-15', displayed[0].data)
+        self.assertIn('Lehman bankruptcy', displayed[0].data)
+        event_dates = pd.DatetimeIndex([date for date, _, _ in env['visible_events']])
+        self.assertTrue(event_dates.is_monotonic_increasing)
+        self.assertEqual(len(event_dates), 10)
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        for ax in fig.axes:
+            boxes = [text.get_window_extent(renderer) for text in ax.texts]
+            for i, box in enumerate(boxes):
+                self.assertTrue(ax.bbox.contains(box.x0, box.y0) and ax.bbox.contains(box.x1, box.y1))
+                self.assertTrue(all(not box.overlaps(other) for other in boxes[i + 1:]))
+        plt.close(fig)
+
+        for invalid in (comparison.drop(dates[12]), comparison.assign(**{'60/40': np.nan})):
+            env['comparison'] = invalid
+            with self.assertRaisesRegex(ValueError, 'complete, consecutive monthly returns'):
+                exec(self.source['monthly-active-returns'], env)
+
+        env['comparison'] = comparison.iloc[:11]
+        with self.assertRaisesRegex(ValueError, 'At least one complete calendar year'):
+            exec(self.source['monthly-active-returns'], env)
+
     def test_correlation_matrix_and_rolling_equity_plots(self):
         from unittest.mock import patch
         import matplotlib
@@ -854,6 +944,7 @@ class TrendModelBacktestTests(unittest.TestCase):
         comparison['60/20/20: momentum'] = rng.normal(size=len(dates))
         env = {'pd': pd, 'np': np, 'plt': plt, 'comparison': comparison,
                'SIGNAL_PARAMETERS': dict.fromkeys(names)}
+        exec(self.source['economic-events'], env)
         figures = []
 
         def capture_plot():
@@ -876,6 +967,11 @@ class TrendModelBacktestTests(unittest.TestCase):
         self.assertEqual(figures[0].axes[0].images[0].get_array().shape, (8, 8))
         self.assertEqual(len(figures[1].axes), 1)
         self.assertEqual(len(figures[1].axes[0].get_legend().get_texts()), 6)
+        event_date = pd.Timestamp('2020-03-11')
+        self.assertEqual([text.get_text() for text in figures[1].axes[0].texts],
+                         ['Mar 2020\nCOVID-19 pandemic'])
+        self.assertGreaterEqual(figures[1].axes[0].texts[0].get_fontsize(), 8)
+        self.assertEqual(figures[1].axes[0].lines[-1].get_xdata()[0], event_date)
 
         env['comparison'] = comparison.drop(dates[5])
         with self.assertRaisesRegex(ValueError, 'consecutive monthly'):
@@ -903,6 +999,65 @@ class TrendModelBacktestTests(unittest.TestCase):
         _, _, gross, markets, _, _, _ = self.env['simulate_strategies'](prices, marks, equity, fed)
         self.assertEqual(gross.loc[dates[4], 'momentum'], 3.)
         self.assertEqual(markets.loc[dates[5], 'momentum'], 1.8)
+
+
+class StandaloneSharpeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from scipy.stats import kurtosis, norm, skew
+
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/06_main.ipynb'
+        notebook = json.loads(path.read_text())
+        cell = next(cell for cell in notebook['cells'] if cell['id'] == 'standalone-sharpe-ratios')
+        cls.source = ''.join(cell['source'])
+        tree = ast.parse(cls.source)
+        definitions = ast.Module(body=[node for node in tree.body if isinstance(node, ast.FunctionDef)], type_ignores=[])
+        cls.env = {'np': np, 'pd': pd, 'skew': skew, 'kurtosis': kurtosis, 'norm': norm}
+        exec(compile(definitions, str(path), 'exec'), cls.env)
+
+    def setUp(self):
+        rng = np.random.default_rng(42)
+        self.returns = pd.DataFrame(
+            rng.lognormal(-0.03, 0.1, (60, 6)) - 1,
+            index=pd.date_range('2010-01-31', periods=60, freq='ME'),
+            columns=list('abcdef'),
+        )
+
+    def test_psr_matches_independent_formula(self):
+        result = self.env['standalone_sharpe_ratios'](self.returns)
+        sharpes = self.returns.mean() / self.returns.std(ddof=1)
+        normal = NormalDist()
+        self.assertEqual(list(result.columns), ['Annualized Sharpe', 'PSR (zero hurdle)'])
+        for name in self.returns:
+            x = self.returns[name].to_numpy()
+            centered = x - x.mean()
+            m2 = np.mean(centered ** 2)
+            skewness = np.mean(centered ** 3) / m2 ** 1.5
+            kurtosis = np.mean(centered ** 4) / m2 ** 2
+            sr = sharpes[name]
+            scale = math.sqrt((len(x) - 1) / (1 - skewness * sr + (kurtosis - 1) * sr ** 2 / 4))
+            self.assertAlmostEqual(result.loc[name, 'Annualized Sharpe'], sr * math.sqrt(12))
+            self.assertAlmostEqual(result.loc[name, 'PSR (zero hurdle)'], normal.cdf(sr * scale))
+
+    def test_invalid_months_or_zero_volatility_are_rejected(self):
+        calculate = self.env['standalone_sharpe_ratios']
+        for invalid in (self.returns.drop(self.returns.index[2]), self.returns.iloc[:, :5],
+                        self.returns.assign(a=np.nan)):
+            with self.assertRaisesRegex(ValueError, 'six unique strategies'):
+                calculate(invalid)
+        with self.assertRaisesRegex(ValueError, 'nonzero'):
+            calculate(self.returns.assign(a=0.01))
+
+    def test_reporting_cell_uses_aligned_cash_for_all_standalone_strategies(self):
+        names = list(self.returns.columns)
+        comparison = self.returns.rename(columns=lambda name: f'trend: {name}')
+        cash = pd.Series(np.linspace(0, 0.002, len(comparison)), index=comparison.index)
+        env = dict(self.env, SIGNAL_PARAMETERS=dict.fromkeys(names), comparison=comparison,
+                   monthly=pd.DataFrame({'cash': cash}), display=lambda value: None)
+        exec(self.source, env)
+        expected = comparison.sub(cash, axis=0)
+        pd.testing.assert_frame_equal(env['standalone_excess'], expected)
+        self.assertEqual(list(env['standalone_results'].index), list(comparison.columns))
 
 
 class PairedSharpeBootstrapTests(unittest.TestCase):
@@ -935,6 +1090,37 @@ class PairedSharpeBootstrapTests(unittest.TestCase):
         self.assertTrue((result['95% CI lower'] < result['95% CI upper']).all())
         scaled = self.returns * 2
         pd.testing.assert_frame_equal(result, calculate(scaled, ['a', 'b'], ['base'], 3, resamples=200, seed=12))
+
+    def test_reporting_keeps_full_adjustment_family_but_only_displays_6040(self):
+        path = Path(__file__).resolve().parents[1] / '06_TREND_MODELS/06_main.ipynb'
+        notebook = json.loads(path.read_text())
+        cell = next(cell for cell in notebook['cells'] if cell['id'] == 'paired-sharpe-comparisons')
+        tree = ast.parse(''.join(cell['source']))
+        reporting = ast.Module(body=[node for node in tree.body if not isinstance(node, ast.FunctionDef)], type_ignores=[])
+        names = ['momentum', 'ema', 'donchian', 'regression', 'kalman', 'directional_change']
+        strategies = [f'60/20/20: {name}' for name in names]
+        benchmarks = ['60/40', '100% equities', '60/20/20: cash control']
+        dates = self.returns.index
+        comparison = pd.DataFrame(0.01, index=dates, columns=strategies + benchmarks[:2])
+        monthly = pd.DataFrame(0.001, index=dates, columns=['equity', 'bond', 'cash'])
+        calls, printed = [], []
+
+        def bootstrap(excess, strategy_names, benchmark_names, block_length):
+            calls.append((list(strategy_names), list(benchmark_names), block_length))
+            index = pd.MultiIndex.from_product([benchmark_names, strategy_names], names=['Benchmark', 'Strategy'])
+            return pd.DataFrame({'Sharpe difference': range(len(index))}, index=index)
+
+        env = {'pd': pd, 'SIGNAL_PARAMETERS': dict.fromkeys(names), 'comparison': comparison,
+               'monthly': monthly, 'quarterly_portfolio': lambda returns, weights: returns['cash'],
+               'paired_sharpe_bootstrap': bootstrap, 'print': lambda *args: printed.append(' '.join(map(str, args)))}
+        exec(compile(reporting, str(path), 'exec'), env)
+        self.assertEqual(calls, [(strategies, benchmarks, 6)])
+        self.assertEqual(len(env['sharpe_results']), 18)
+        self.assertEqual(printed[-1].count('60/20/20:'), 6)
+        self.assertIn('60/40', printed[-1])
+        self.assertNotIn('100% equities', printed[-1])
+        self.assertNotIn('cash control', printed[-1])
+        self.assertIn('including 12 not shown', printed[1])
 
     def test_stepdown_matches_direct_maximum_calculation(self):
         observed = np.array([1.2, 2.1, -0.2])

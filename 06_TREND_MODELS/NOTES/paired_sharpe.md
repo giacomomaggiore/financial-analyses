@@ -14,7 +14,7 @@ All comparisons use the same 266 monthly observations, February 2002 through Mar
 
 For each strategy and benchmark, calculate the monthly mean excess return divided by its sample standard deviation, and multiply by $\sqrt{12}$. The reported **difference** is the portfolio Sharpe minus the benchmark Sharpe. A positive value means the portfolio had the higher observed Sharpe; it does not imply a higher CAGR or show which trend signal is best. The $\sqrt{12}$ convention does not generally equal the Sharpe of annual returns when months are serially correlated.
 
-Use a **paired circular block bootstrap**: draw consecutive blocks of months with replacement, wrapping around the sample end, and use the same selected months for all six portfolios and all three benchmarks. Each resample has 266 observations. This preserves the pairing and dependence between portfolio returns and retains time dependence within blocks, but cuts dependence at block boundaries. Use 10,000 resamples with seed 20261215. Six-month blocks are the primary setting; three and twelve months are sensitivity checks, not a search for the most favorable result.
+Use a **paired circular block bootstrap**: draw consecutive blocks of months with replacement, wrapping around the sample end, and use the same selected months for all six portfolios and all three benchmarks. Each resample has 266 observations. This preserves the pairing and dependence between portfolio returns and retains time dependence within blocks, but cuts dependence at block boundaries. The notebook uses 10,000 resamples with seed 20261215, six-month blocks and HAC lag five. Earlier three- and twelve-month sensitivity results are historical checks, not part of the current notebook output.
 
 For each of the 18 differences, estimate its standard error from the difference between the two Sharpe influence functions. Use Bartlett heteroskedasticity- and autocorrelation-consistent (HAC) weights through lag $L-1$ for block length $L$, and recalculate this standard error in every resample. The bootstrap statistic is the resampled difference minus the original difference, divided by its resampled standard error. Inverting its 2.5% and 97.5% quantiles gives a two-sided 95% **individual studentized interval**. These intervals are not simultaneous and do not adjust for choosing a winner.
 
@@ -24,7 +24,7 @@ Inference is approximate and relies on sufficiently stable time-series behavior 
 
 ## Reproduced snapshot: 2026-12-15
 
-The input fingerprint was `36bdd8ee898cdb8d402f10c1f02f3d8e5224f1ced577070c7ed8321101f89b5d`. The notebook contains all 18 estimates, intervals and adjusted $p$-values for each block length. With six-month blocks:
+The input fingerprint was `36bdd8ee898cdb8d402f10c1f02f3d8e5224f1ced577070c7ed8321101f89b5d`. The notebook now displays only the six 60/40 comparisons for six-month blocks, but still computes all 18 comparisons for the adjustment. The historical momentum results were:
 
 | Momentum comparison | Annualized Sharpe difference | Individual 95% interval | Adjusted one-sided $p$ |
 |---|---:|---:|---:|
