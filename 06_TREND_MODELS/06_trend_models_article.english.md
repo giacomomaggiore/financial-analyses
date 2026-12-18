@@ -10,9 +10,9 @@ The [notebook](06_main.ipynb) uses 266 monthly USD returns from February 2002 th
 
 ---
 
-The six signals express the same intuition, but their rules differ. Let $P_t$ be the Panama-adjusted close and $s_t\in\{-1,0,+1\}$ mean short, flat, or long. Signals update daily; weekly targets fill at the next common close. Sizing uses inverse USD point-P&L volatility within each active asset class and targets equal covariance-based risk contributions across active classes, using 63 trailing common-date moves. The annual risk target is trailing one-calendar-year equity volatility, excluding the decision day. Whole-contract rounding and decision-time limits of 2 times NAV per market and 5 times NAV gross can change the risk shares; later marks or fills can breach those limits.
+The six signals express the same intuition, but their rules differ. Let $P_t$ be the Panama-adjusted close and $s_t\in\{-1,0,+1\}$ mean short, flat, or long. Signals update on common observation dates; weekly targets fill at the next common close. Sizing uses inverse USD point-P&L volatility within each active asset class and targets equal covariance-based risk contributions across active classes, using 63 trailing common-date moves. The annual risk target is trailing one-calendar-year equity volatility, excluding the decision day. Whole-contract rounding and decision-time limits of 2 times NAV per market and 5 times NAV gross can change the estimated risk shares, which may also differ from realized risk. Later marks or fills can breach those limits: standalone gross notional peaked at 5.22–5.30 times NAV across the six strategies.
 
-Each standalone simulation starts with USD 10 million, earns Fed funds interest on NAV, and pays 5 basis points one way on traded notional plus 0.20% annual roll drag on gross futures notional. These are cost proxies, not observed execution costs; margin and financing spreads are not modeled. The 60/20/20 portfolios scale standalone trend returns rather than trading a separate set of contracts. At a reset, their gross exposure is approximately $0.8+0.2G$, where $G$ is the standalone futures gross-notional-to-NAV ratio. The diversified portfolios reset at February, May, August, and November month-ends without additional rebalancing costs.
+Each standalone simulation starts with USD 10 million, earns Fed funds interest on NAV, and pays 5 basis points one way on traded notional plus 0.20% annual roll drag on gross futures notional. These are cost proxies, not observed execution costs; margin and financing spreads are not modeled. The 60/20/20 portfolios scale standalone trend returns rather than trading a separate set of contracts. The 20% sleeve is a capital allocation, not a 20% risk allocation. At a reset, its portfolio's gross market notional is approximately $0.8+0.2G$, where $G$ is the standalone futures gross-notional-to-NAV ratio. This excludes collateral and does not net overlapping exposures; it is not a measure of risk. The diversified portfolios reset at February, May, August, and November month-ends without additional rebalancing costs.
 
 ### Time-series momentum
 
@@ -138,6 +138,8 @@ The same monthly USD conventions apply; the information ratio is unavailable for
 
 Momentum, EMA, Donchian, and regression had higher Sharpe and Sortino ratios than both benchmarks. All six sleeves had shallower monthly drawdowns and better worst calendar years than 60/40, but Kalman and directional change lowered the CAGR relative to 60/40.
 
+What if we replaced those bonds with cash instead? A quarterly rebalanced 60% equity, 20% bond, and 20% cash control earned a 5.99% CAGR, a 0.491 Sharpe, and a −34.49% monthly maximum drawdown. The momentum portfolio earned 8.00%, 0.662, and −27.98%, respectively. Its Sharpe advantage over the cash control was 0.1718, with an adjusted one-sided $p$-value of 0.0716. Cash helps distinguish adding trend from simply removing bonds, but it is not a risk-matched comparison, and the Sharpe improvement is not conclusive at the 5% familywise level.
+
 The observed Sharpe improvements are not conclusive. The [paired bootstrap](NOTES/paired_sharpe.md) resamples six-month blocks of aligned excess returns with replacement, using the same blocks for all strategies and benchmarks. Each of the 10,000 resamples is the same length as the original sample. The intervals are individual two-sided 95% intervals; the one-sided adjusted $p$-values cover all 18 comparisons, including 12 not shown. Momentum had the smallest adjusted $p$-value among the six displayed comparisons (0.0940). None of the 18 rejected at the 5% familywise level.
 
 | 60/20/20 signal vs. 60/40 | Annualized Sharpe difference | Individual 95% interval | Adjusted one-sided $p$ |
@@ -165,9 +167,9 @@ Another way to look at diversification is to subtract the 60/40 calendar-year re
 
 ## Trading activity and return attribution
 
-How do these different signals translate into trading? The table reports simulated standalone fills. A reversal counts as an entry on the new side and trades both legs for turnover, which is expressed as annual multiples of NAV. Contract counts are not comparable measures of exposure across markets.
+How do these different signals translate into trading? The table reports simulated standalone fills. A market position change includes a resize; a reversal counts as one change and an entry on the new side, but trades both legs for turnover, which is expressed as annual multiples of NAV. Contract counts are not comparable measures of exposure across markets.
 
-| Signal | Long entries | Short entries | Transactions | Annual turnover / NAV | Median long contracts | Median short contracts |
+| Signal | Long entries | Short entries | Market position changes | Annual turnover / NAV | Median long contracts | Median short contracts |
 |---|---:|---:|---:|---:|---:|---:|
 | Momentum | 275 | 274 | 15,696 | 43.02 | 891 | 725 |
 | EMA | 227 | 225 | 14,798 | 39.33 | 606 | 442 |
@@ -178,7 +180,7 @@ How do these different signals translate into trading? The table reports simulat
 
 Kalman and directional change had annual turnover of about 134 and 193 times NAV, respectively, versus 37–43 for the other signals. They also had the weakest standalone returns. That doesn't establish that turnover alone caused the gap: gross long and short P&L also varied, and trading costs are modeled rather than observed.
 
-Long and short contributions are futures P&L grouped by the position held. Cash is interest on total trend NAV, not a separate allocation when the signal is flat. All contributions below are percentages of starting NAV and add to the net cumulative return before rounding. The last two columns divide by the signed net return, so they need not add to 100% and can exceed it or have the opposite sign.
+Long and short contributions are futures P&L grouped by the position held. Cash is interest on total trend NAV, not a separate allocation when the signal is flat. All contributions below are percentages of January 2002 month-end NAV, the starting point for the reported returns, and add to the net cumulative return before rounding. The last two columns divide by the signed net return, so they need not add to 100% and can exceed it or have the opposite sign.
 
 | Signal | Long | Short | Cash | Trading cost | Roll cost | Total | Long / net return | Short / net return |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -188,6 +190,26 @@ Long and short contributions are futures P&L grouped by the position held. Cash 
 | Regression | 583.53% | 105.78% | 112.14% | −136.90% | −60.62% | 603.93% | 96.62% | 17.52% |
 | Kalman | 317.42% | −103.87% | 43.96% | −207.31% | −26.39% | 23.82% | 1,332.75% | −436.11% |
 | Directional change | 172.19% | −95.91% | 24.37% | −151.66% | −13.55% | −64.56% | −266.70% | 148.56% |
+
+### Why do the signals behave differently?
+
+Each model decides differently when a move is large or persistent enough to enter, exit, or reverse a position. Momentum sums 252 point changes, so a small reversal often isn't enough to change its direction. EMA gives different weights to recent and older moves; Donchian waits for channel breaks and can exit to flat; regression can also stay flat when its trend-strength filter is not met. Flat signals can reduce exposure, although resizing still creates turnover.
+
+Kalman estimates a changing slope, but this implementation trades its sign without a neutral band: even a small change around zero can switch a position from long to short or back. Directional change reverses after a retreat of twice the recent daily point-change volatility from the running extreme. The volatility scaling makes the threshold larger when recent moves are more volatile, but an ordinary pullback can still trigger a reversal. Faster reactions may catch genuine turns earlier, but they can also lead to more trading and costs when prices move back and forth.
+
+Here, Kalman and directional change had many more long and short entries and much higher turnover than the other rules. Despite targeting the same trailing equity volatility, their realized standalone volatilities were lower: 14.48% and 13.42%, versus 16.06% for momentum. The target is an estimate, not a guarantee; different positions, costs, caps, and subsequent market moves all affect realized outcomes. These results describe the chosen settings, not the model families in general.
+
+### Why might a simple rule win?
+
+Imagine each daily point change has a steady drift and a random component:
+
+$$
+\Delta P_i=\mu+\varepsilon_i.
+$$
+
+If the random components are independent, have zero mean, and have standard deviation $\sigma$, the expected drift over $n$ days grows as $n\mu$, while the noise grows as $\sqrt{n}\sigma$. Adding more observations can therefore make a persistent trend easier to distinguish from noise. But if the trend changes direction, a longer lookback can react too slowly; a faster signal is useful only if its gains from reacting outweigh its extra trading costs.
+
+In this sample, momentum earned more futures P&L before costs and traded less than the Kalman and directional-change implementations. Removing the modeled one-way trading charge narrowed roughly half their CAGR gaps to momentum, but did not erase them. Slowing those two rules improved their results, while shortening momentum's lookback hurt it. That suggests the trading horizon and costs mattered here, not that a simpler formula will always win. Details are in the [model audit](06_AUDIT_01.md).
 
 ## Conclusion
 

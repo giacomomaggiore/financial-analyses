@@ -1,5 +1,13 @@
 # Work log
 
+## 2026-12-18 — Translate the trend article
+
+Translated the article into Italian, retaining contract names, figures, formulas, links and research limitations. Updated the article links in the project brief to reflect the English and Italian filenames. No backtest or inputs changed.
+
+## 2026-12-18 — Clarify the trend article
+
+Clarified market position changes, the distinction between capital, gross notional and risk, the cash control, and how signal design affects trading and realized volatility. Added an intuitive drift-and-noise example and summarized the audit's cost and response-speed checks. Checked the quoted results against the existing reproduced notebook and audit; no backtest or inputs changed. The sensitivity checks remain in-sample and do not establish a universally superior model.
+
 ## 2026-12-17 — Explain the trend-model performance gap
 
 Added [06_AUDIT_01.md](../06_AUDIT_01.md), consolidating the article audit and documenting the signal mechanics, forward scoring, market P&L attribution, trading-cost counterfactual and response-speed checks. Replayed the baseline on the unchanged 23-file snapshot (`36bdd8ee898cdb8d402f10c1f02f3d8e5224f1ced577070c7ed8321101f89b5d`), reconciled market P&L and daily NAV ledgers, and kept first decision and monthly sample fixed across the three-model sensitivities. Zero one-way fees narrowed roughly half the CAGR gaps to momentum without changing the ranking; slowing Kalman and widening directional change improved them, while shortening momentum hurt it. These are descriptive, in-sample comparisons, not matched-turnover or untouched-sample results. The article, notebook and inputs were not edited.
