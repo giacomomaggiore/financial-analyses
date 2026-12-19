@@ -1,0 +1,50 @@
+ticker,date,kind,snapshot_price_present,snapshot_source
+AFS-A-200011,2000-12-04,no price anywhere: carried at the prior close,True,carried-patch
+AIT-199910,1999-10-11,no price anywhere: carried at the prior close,True,carried-patch
+BGEN-200311,2002-05-23,no price anywhere: carried at the prior close,True,carried-patch
+BJS-201004,2010-04-29,vendor no-trade bar kept at the end of a membership,False,
+BOAT-199701,1997-01-07,no price anywhere: carried at the prior close,True,carried-patch
+CBS-200005,2000-05-04,no price anywhere: carried at the prior close,True,carried-patch
+CEG-201203,2012-03-13,vendor no-trade bar kept at the end of a membership,False,
+CFL-199804,1998-04-28,no price anywhere: carried at the prior close,True,carried-patch
+CSR-200006,2000-06-16,no price anywhere: carried at the prior close,True,carried-patch
+CTXS,2022-09-30,vendor no-trade bar kept at the end of a membership,False,
+CVH-201305,2013-05-07,vendor no-trade bar kept at the end of a membership,False,
+CVH-201305,2013-05-08,vendor no-trade bar kept at the end of a membership,False,
+DI-199809,1998-09-30,no price anywhere: carried at the prior close,True,carried-patch
+EHC,2003-03-19,vendor no-trade bar kept at the end of a membership,True,yahoo
+EHC,2003-03-20,vendor no-trade bar kept at the end of a membership,True,yahoo
+FDO-201507,2015-07-07,vendor no-trade bar kept at the end of a membership,False,
+FDO-201507,2015-07-08,vendor no-trade bar kept at the end of a membership,False,
+FRC,2023-05-02,vendor no-trade bar kept at the end of a membership,True,tiingo
+GENZ-201104,2003-01-13,no price anywhere: carried at the prior close,True,carried-patch
+GMCR-201603,2016-03-03,vendor no-trade bar kept at the end of a membership,False,
+GRA-199609,1996-09-30,no price anywhere: carried at the prior close,True,carried-patch
+MCIC-199809,1998-09-15,no price anywhere: carried at the prior close,True,carried-patch
+MD-199707,1997-08-01,no price anywhere: carried at the prior close,True,carried-patch
+MDR,1997-04-28,no price anywhere: carried at the prior close,True,carried-patch
+MHS-201203,2012-04-02,vendor no-trade bar kept at the end of a membership,False,
+MHS-201203,2012-04-03,vendor no-trade bar kept at the end of a membership,False,
+MJN-201706,2017-06-15,vendor no-trade bar kept at the end of a membership,False,
+MJN-201706,2017-06-16,vendor no-trade bar kept at the end of a membership,False,
+NBL,2020-10-05,vendor no-trade bar kept at the end of a membership,False,
+NYN-199708,1997-08-15,no price anywhere: carried at the prior close,True,carried-patch
+PAC-199703,1997-04-01,no price anywhere: carried at the prior close,True,carried-patch
+PAC-199703,1997-04-02,no price anywhere: carried at the prior close,True,carried-patch
+PPW-199911,1999-11-30,no price anywhere: carried at the prior close,True,carried-patch
+PVN-199706,1997-06-11,no price anywhere: carried at the prior close,True,carried-patch
+PVN-199706,1997-06-12,no price anywhere: carried at the prior close,True,carried-patch
+RAI-201707,2017-07-25,vendor no-trade bar kept at the end of a membership,False,
+RLM-200005,2000-05-04,no price anywhere: carried at the prior close,True,carried-patch
+RNB-199912,2000-01-03,no price anywhere: carried at the prior close,True,carried-patch
+SBNY,2023-03-14,vendor no-trade bar kept at the end of a membership,True,tiingo
+TOS-200109,2001-09-17,no price anywhere: carried at the prior close,True,carried-patch
+TOS-200109,2001-09-18,no price anywhere: carried at the prior close,True,carried-patch
+TOS-200109,2001-09-19,no price anywhere: carried at the prior close,True,carried-patch
+TOS-200109,2001-09-20,no price anywhere: carried at the prior close,True,carried-patch
+UMG-200006,2000-06-15,no price anywhere: carried at the prior close,True,carried-patch
+USW-200006,2000-07-03,no price anywhere: carried at the prior close,True,carried-patch
+USW-200006,2000-07-05,no price anywhere: carried at the prior close,True,carried-patch
+VAR,2021-04-15,vendor no-trade bar kept at the end of a membership,False,
+WLA-200006,2000-06-20,no price anywhere: carried at the prior close,True,carried-patch
+XL-201809,2018-09-12,vendor no-trade bar kept at the end of a membership,False,

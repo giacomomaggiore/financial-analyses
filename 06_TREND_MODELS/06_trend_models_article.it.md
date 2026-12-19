@@ -2,11 +2,11 @@
 
 ## <b>Sei modi per seguire un trend</b>
 
-Come già menzionato in passato, il trend following sembra semplice sulla carta: posizione long sugli asset che hanno fatto bene e short altrimenti. 
+_Again_: il trend following è molto semplice sulla carta: posizione long sugli asset che hanno fatto bene e short altrimenti. 
 
 In realtà, la situazione si complica notevolmente in quanto <b>1)</b> non esiste un'unica definizione di trend <b>2)</b> i risultati dipendono notevolmente dal modello e dai parametri scelti.
 
-<a href="" target="_blank">In uno scorso backtest </a>su una semplice strategia di trend basata su medie mobili esponenziali e break di prezzo, i risultati si sono infatti dimostrati <b>fortemente sensibili </b>a periodi di osservazione, stime dei costi e frequenza di ribilanciamento.
+<a href="https://giacomomaggiore.com/blog/23-trend-following" target="_blank">In uno scorso backtest </a>su una semplice strategia di trend basata su medie mobili esponenziali e break di prezzo, i risultati si sono infatti dimostrati <b>fortemente sensibili </b>a periodi di osservazione, stime dei costi e frequenza di ribilanciamento.
 
 _Purtroppo/per fortuna tuttavia..._clo studio non può esaurirsi qua: il trend following non è così noioso e, partendo dalla stessa intuizione long/short in base alla performance passata, è possibile implementare la strategia con approcci totalmente diversi.
 
@@ -16,7 +16,7 @@ Studiando infatti <b>6 diversi modelli</b> di trend, prima come strategie <b>sta
 
 ## <b>Subtitle</b>
 
-Come anticipato, i sei modelli cercano di catturare, con funzioni diverse, la performance passata di uno strumento. _In particolare,_ indichiamo con $P_t$ il prezzo di chiusura di una serie <a href="" target="_blank">Panama-adjusted</a> e con $s_t\in\{-1,0,+1\}$ una posizione short, flat o long, funzione di $P_t$ e dei parametri specifici di ogni modello.
+Come anticipato, i sei modelli cercano di catturare, con funzioni diverse, la performance passata di uno strumento. _In particolare,_ indichiamo con $P_t$ il prezzo di chiusura di una serie <a href="https://qoppac.blogspot.com/2015/05/systems-building-futures-rolling.html" target="_blank">Panama-adjusted</a> e con $s_t\in\{-1,0,+1\}$ una posizione short, flat o long, funzione di $P_t$ e dei parametri specifici di ogni modello.
 
 Una volta determinato il segnale $s_t$, tutte le strategie allocano il rischio _(capitale)_ seguendo lo stesso algoritmo, in modo che ogni asset class <b>contribuisca egualmente </b>alla volatilità del portafoglio e che, _all'interno di ogni asset class,_ ogni singolo contratto riceva <b> peso inversamente proporzionale</b> alla propria volatilità.
 
@@ -133,7 +133,7 @@ Consideriamo invece sei variazioni del <b>60/20/20</b>, ciascuna con un diverso 
 
 Si nota subito come aggiungendo Momentum, EMA, Donchian e regressione <b>migliorino  Sharpe e Sortino </b> rispetto al benchmark e, _per tutte le strategie trend_  drawdown mensili sono meno profondi e i peggiori anni solari in termini di rendimento risultano meno negativi _(a discapito di un ridotto CAGR nel caso di Kalman e directional change)._
 
-Sostituendo invece il 20% di obbligazioni con <b>liquidità</b> _(con ritorno $\approx$ FED rate)_, il portafoglio di controllo <b>60-20-cash</b> ribilanciato trimestralmente dimostra un CAGR del 5.99%, uno Sharpe di 0.491 e un drawdown massimo mensile del −34.49%, ottenendo comunque un profilo rischio-rendimento superiore a full-azionario e 60-40.
+Sostituendo invece il 20% di obbligazioni con <b>liquidità</b> _(con ritorno $\approx$ FED rate)_, il portafoglio di controllo <b>60-20-cash</b> ribilanciato trimestralmente dimostra un CAGR del 5.99%, uno Sharpe di 0.491 e un drawdown massimo mensile del −34.49%, ottenendo comunque un profilo rischio-rendimento superiore a full-azionario e molto simile al 60-40.
 
 Gli Sharpe osservati tuttavia lasciano il tempo che trovano... considerando la <b>differenza di Sharpe annualizzata</b> rispetto al benchmark, gli intervalli di confidenza non comprendono sempre valori positivi e la media resta abbastanza <b>insignificante statisticamente</b>, registrando un <b>p-value minimo</b> pari a "solo" 0.0940 _(momentum)_: nessuno riporta infatti un livello di confidenza superiore al 95%.
 
@@ -220,19 +220,17 @@ Nonostante infatti tutte e sei le componenti trend abbiano attenuato i drawdown 
 
 Il fattore limitante è che, _per l'investitore retail,_ implementare strategie simili è quasi sempre impraticabile, per via dei margini elevati richiesti, dell'utilizzo della leva e di una gestione del portafoglio _(e del rischio)_ tutt'altro che passiva.
 
-_Fortunatamente tuttavia,_ ciò non è necessario: sacrificare una percentuale di bonds in favore di trend following resta comunque fattibile tramite l'utilizzo di ETF ormai ampiamente disponibili anche per i piccoli investitori.
+_Fortunatamente tuttavia,_ ciò non è necessario: sacrificare una percentuale di bonds in favore di trend following resta comunque fattibile tramite l'utilizzo di ETF come <a href="https://www.imgp.com/us/dbmf/" target="_blank">DBMF</a>, la cui disponibilità dipende dal paese e dal broker.
 
 Ciò nonostante... resterebbe interessante <b>1) combinare più segnali </b> di trend in un'unica strategia <b>2)testare ogni strategia con diversi parametri </b> e contratti investibili <b>3)</b> analizzare nel dettaglio gli ETF trend investibili e fare <b>reverse engineering </b> della strategia, considerando lo storico delle holdings, la metodologia pubblica ed eseguendo regressioni sui rendimenti delle strategie simulate... _ma questa è un'altra storia!_
 
 Cheers!
 
----
+![Come mi immagino un portafoglio trend!](OUTPUT/images/wind-boat.png)
 
 
 ## <b>Appendice tecnica</b>
 
-
-Tutti e dieci i contratti hanno P&L per punto in USD. 
 
 | Contratto | Mercato | ID fornitore | Inizio serie | Unità di quotazione | USD per punto |
 |---|---|---|---|---|---:|
@@ -247,11 +245,11 @@ Tutti e dieci i contratti hanno P&L per punto in USD.
 | HG | Copper | `COPPER` | 1995-09-01 | USD per libbra | 25,000 |
 | ZS | Soybeans | `SOYBEAN` | 1985-09-20 | Centesimi USD per bushel | 50 |
 
-## Appendice: riferimenti sui segnali
+
+
 - **Momentum:** [Moskowitz, Ooi e Pedersen, *Time Series Momentum*](https://www.aqr.com/Insights/Research/Journal-Article/Time-Series-Momentum). La regola basata sulle differenze in punti è un adattamento, non una replica del loro segnale sui rendimenti futures in eccesso.
 - **EMA:** [Levine e Pedersen, *Which Trend Is Your Friend?*](https://www.aqr.com/Insights/Research/Journal-Article/Which-Trend-Is-Your-Friend), sui filtri basati sulle medie mobili. I periodi usati qui sono illustrativi.
 - **Donchian:** [IG, *A Trader's Guide to Donchian Channels*](https://www.ig.com/en/trading-strategies/a-trader-s-guide-to-donchian-channels-200218). Questa versione usa le chiusure e intervalli propri per entrata e uscita.
 - **Regressione:** [statsmodels, *RollingOLS*](https://www.statsmodels.org/stable/generated/statsmodels.regression.rolling.RollingOLS.html). La soglia di trading è specifica di questo backtest.
 - **Kalman:** [statsmodels, *State Space Modeling: Local Linear Trends*](https://www.statsmodels.org/stable/examples/notebooks/generated/statespace_local_linear_trend.html). Prendere posizione sulla pendenza è un'applicazione separata del modello.
 - **Directional change:** [Petrov, Golub e Olsen, *Instantaneous Volatility Seasonality of High-Frequency Markets in Directional-Change Intrinsic Time*](https://doi.org/10.3390/jrfm12020054). I loro eventi basati sui prezzi relativi non corrispondono a questa regola futures aggiustata per la volatilità.
-Displaying 06_trend_models_article.it.md.

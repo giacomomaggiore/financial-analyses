@@ -1,0 +1,13 @@
+ticker,formation,entry,universe,strategy,in_roster,eligible,selected,pool_size,selected_count,last_trade,next_trade,signal,rank,scenario_status,entry_price,last_trade_price,next_trade_price,security_gap_return,initial_weight,wealth_change_vs_unchanged_last_mark,wealth_change_vs_entry
+EHC,2003-02-28,2003-03-03,historical,momentum,True,True,False,499,100,2003-03-18,2003-03-26,-0.678421496942506,481.0,,,,,,,,
+EHC,2003-02-28,2003-03-03,historical,reversal,True,True,False,500,100,2003-03-18,2003-03-26,-0.06527410861381922,116.0,,,,,,,,
+EHC,2003-02-28,2003-03-03,frozen,momentum,False,False,False,368,74,2003-03-18,2003-03-26,,,,,,,,,,
+EHC,2003-02-28,2003-03-03,frozen,reversal,False,False,False,373,75,2003-03-18,2003-03-26,,,,,,,,,,
+SBNY,2023-02-28,2023-03-01,historical,momentum,True,True,False,502,101,2023-03-10,2023-03-28,-0.6206539039304162,502.0,,,,,,,,
+SIVB,2023-02-28,2023-03-01,historical,momentum,True,True,False,502,101,2023-03-09,2023-03-28,-0.5009240924092409,498.0,,,,,,,,
+SBNY,2023-02-28,2023-03-01,historical,reversal,True,True,True,503,101,2023-03-10,2023-03-28,-0.10779371849554087,43.0,conditional,112.61,70.0,0.13,-0.9981428571428571,0.009900990099009901,-0.006143168264077984,-0.009889560130864342
+SIVB,2023-02-28,2023-03-01,historical,reversal,True,True,False,503,101,2023-03-09,2023-03-28,-0.047381298770003966,198.0,,,,,,,,
+SBNY,2023-02-28,2023-03-01,frozen,momentum,False,False,False,492,99,2023-03-10,2023-03-28,,,,,,,,,,
+SIVB,2023-02-28,2023-03-01,frozen,momentum,False,False,False,492,99,2023-03-09,2023-03-28,,,,,,,,,,
+SBNY,2023-02-28,2023-03-01,frozen,reversal,False,False,False,493,99,2023-03-10,2023-03-28,,,,,,,,,,
+SIVB,2023-02-28,2023-03-01,frozen,reversal,False,False,False,493,99,2023-03-09,2023-03-28,,,,,,,,,,

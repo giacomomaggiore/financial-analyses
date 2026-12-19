@@ -1,0 +1,375 @@
+{
+  "price_rows": 12294730,
+  "price_tickers": 1895,
+  "price_range": [
+    "1968-01-02",
+    "2026-10-30"
+  ],
+  "duplicate_price_rows": 0,
+  "invalid_adjusted_prices": 0,
+  "nonfinite_adjusted_prices": 0,
+  "invalid_closes": 0,
+  "weekend_price_rows": 0,
+  "source_counts": {
+    "yahoo": 4985714,
+    "crsp": 3249055,
+    "crsp-splice": 2888118,
+    "tiingo": 829210,
+    "wiki": 304214,
+    "kaggle": 15196,
+    "crsp-patch": 13493,
+    "kaggle-splice": 5206,
+    "carried-patch": 2998,
+    "archive-tsaustin": 1321,
+    "archive-patch": 187,
+    "nasdaq-patch": 9,
+    "wiki-patch": 5,
+    "tiingo-patch": 4
+  },
+  "return_outliers_over_25pct_1994_2024": 3688,
+  "membership_snapshot_count": 3041,
+  "membership_rows": 1523200,
+  "interval_rows": 1801,
+  "snapshot_date": "2026-11-03",
+  "roster_count": 503,
+  "latest_snapshot_before_price_date": "2026-10-06",
+  "roster_added_since_prior": [],
+  "roster_removed_since_prior": [],
+  "snapshot_vs_interval_roster_diff": {
+    "snapshot_only": [],
+    "interval_only": []
+  },
+  "membership_snapshot_interval_mismatch_count": 0,
+  "membership_mismatch_examples": [],
+  "analysis_spy_days": 7300,
+  "spy_range": [
+    "1995-01-03",
+    "2026-10-30"
+  ],
+  "analysis_member_days": 3660932,
+  "missing_member_price_days": 131,
+  "missing_member_price_securities": 73,
+  "missing_member_price_examples": [
+    {
+      "ticker": "ADT-201604",
+      "missing_days": 1,
+      "examples": [
+        "2016-05-02"
+      ]
+    },
+    {
+      "ticker": "AET-201811",
+      "missing_days": 2,
+      "examples": [
+        "2018-11-29",
+        "2018-11-30"
+      ]
+    },
+    {
+      "ticker": "AGC-200108",
+      "missing_days": 1,
+      "examples": [
+        "2001-08-29"
+      ]
+    },
+    {
+      "ticker": "AGN",
+      "missing_days": 1,
+      "examples": [
+        "2020-05-11"
+      ]
+    },
+    {
+      "ticker": "AGN-201503",
+      "missing_days": 4,
+      "examples": [
+        "2015-03-17",
+        "2015-03-18",
+        "2015-03-19",
+        "2015-03-20"
+      ]
+    },
+    {
+      "ticker": "ALTR-201512",
+      "missing_days": 1,
+      "examples": [
+        "2015-12-28"
+      ]
+    },
+    {
+      "ticker": "ATVI",
+      "missing_days": 3,
+      "examples": [
+        "2023-10-13",
+        "2023-10-16",
+        "2023-10-17"
+      ]
+    },
+    {
+      "ticker": "BCR-201712",
+      "missing_days": 2,
+      "examples": [
+        "2017-12-29",
+        "2018-01-02"
+      ]
+    },
+    {
+      "ticker": "BJS-201004",
+      "missing_days": 1,
+      "examples": [
+        "2010-04-29"
+      ]
+    },
+    {
+      "ticker": "CA-201811",
+      "missing_days": 1,
+      "examples": [
+        "2018-11-05"
+      ]
+    },
+    {
+      "ticker": "CB-201601",
+      "missing_days": 1,
+      "examples": [
+        "2016-01-15"
+      ]
+    },
+    {
+      "ticker": "CBE-201211",
+      "missing_days": 1,
+      "examples": [
+        "2012-11-30"
+      ]
+    },
+    {
+      "ticker": "CEG-201203",
+      "missing_days": 1,
+      "examples": [
+        "2012-03-13"
+      ]
+    },
+    {
+      "ticker": "CEPH-201110",
+      "missing_days": 1,
+      "examples": [
+        "2011-10-14"
+      ]
+    },
+    {
+      "ticker": "CFN-201503",
+      "missing_days": 1,
+      "examples": [
+        "2015-03-17"
+      ]
+    },
+    {
+      "ticker": "CMX-200703",
+      "missing_days": 1,
+      "examples": [
+        "2007-03-22"
+      ]
+    },
+    {
+      "ticker": "COC-B-200208",
+      "missing_days": 1,
+      "examples": [
+        "2002-09-03"
+      ]
+    },
+    {
+      "ticker": "COL-201811",
+      "missing_days": 4,
+      "examples": [
+        "2018-11-27",
+        "2018-11-28",
+        "2018-11-29",
+        "2018-11-30"
+      ]
+    },
+    {
+      "ticker": "CPGX-201606",
+      "missing_days": 2,
+      "examples": [
+        "2016-07-01",
+        "2016-07-05"
+      ]
+    },
+    {
+      "ticker": "CTLT",
+      "missing_days": 3,
+      "examples": [
+        "2024-12-18",
+        "2024-12-19",
+        "2024-12-20"
+      ]
+    }
+  ],
+  "formation_months": 348,
+  "coverage_summary": {
+    "frozen/momentum": {
+      "roster_count_min": 503,
+      "roster_count_max": 503,
+      "endpoint_coverage_min": 149,
+      "endpoint_coverage_max": 495,
+      "live_no_trade_endpoint_flags_min": 0,
+      "live_no_trade_endpoint_flags_max": 0
+    },
+    "frozen/reversal": {
+      "roster_count_min": 503,
+      "roster_count_max": 503,
+      "endpoint_coverage_min": 303,
+      "endpoint_coverage_max": 498,
+      "live_no_trade_endpoint_flags_min": 0,
+      "live_no_trade_endpoint_flags_max": 0
+    },
+    "historical/momentum": {
+      "roster_count_min": 499,
+      "roster_count_max": 506,
+      "endpoint_coverage_min": 492,
+      "endpoint_coverage_max": 505,
+      "live_no_trade_endpoint_flags_min": 0,
+      "live_no_trade_endpoint_flags_max": 0
+    },
+    "historical/reversal": {
+      "roster_count_min": 499,
+      "roster_count_max": 506,
+      "endpoint_coverage_min": 498,
+      "endpoint_coverage_max": 505,
+      "live_no_trade_endpoint_flags_min": 0,
+      "live_no_trade_endpoint_flags_max": 1
+    }
+  },
+  "zero_coverage_months": [],
+  "supplement_no_trade_eval_rows": 49,
+  "supplement_no_trade_prices_present": 33,
+  "supplement_no_trade_prices_absent": 16,
+  "supplement_no_trade_snapshot_source_counts": {
+    "carried-patch": 29,
+    "yahoo": 2,
+    "tiingo": 2
+  },
+  "snapshot_carried_rows_eval": 29,
+  "snapshot_carried_missing_from_live_no_trade": 0,
+  "supplement_exit_gap_checks": [
+    {
+      "ticker": "EHC",
+      "last_trade": "2003-03-18",
+      "next_trade": "2003-03-26",
+      "documented_change": -0.9719,
+      "price_rows": [
+        {
+          "date": "2003-03-18",
+          "adjusted_close": 12.641927093682362,
+          "source": "yahoo"
+        },
+        {
+          "date": "2003-03-19",
+          "adjusted_close": 12.641927093682362,
+          "source": "yahoo"
+        },
+        {
+          "date": "2003-03-20",
+          "adjusted_close": 12.641927093682362,
+          "source": "yahoo"
+        },
+        {
+          "date": "2003-03-26",
+          "adjusted_close": 0.35565546208224114,
+          "source": "yahoo"
+        }
+      ]
+    },
+    {
+      "ticker": "SBNY",
+      "last_trade": "2023-03-10",
+      "next_trade": "2023-03-28",
+      "documented_change": -0.9981,
+      "price_rows": [
+        {
+          "date": "2023-03-10",
+          "adjusted_close": 70.0,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-13",
+          "adjusted_close": 70.0,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-14",
+          "adjusted_close": 70.0,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-24",
+          "adjusted_close": 70.0,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-28",
+          "adjusted_close": 0.13,
+          "source": "tiingo"
+        }
+      ]
+    },
+    {
+      "ticker": "SIVB",
+      "last_trade": "2023-03-09",
+      "next_trade": "2023-03-28",
+      "documented_change": -0.9962,
+      "price_rows": [
+        {
+          "date": "2023-03-09",
+          "adjusted_close": 106.04,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-10",
+          "adjusted_close": 106.04,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-13",
+          "adjusted_close": 106.04,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-14",
+          "adjusted_close": 106.04,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-21",
+          "adjusted_close": 106.04,
+          "source": "tiingo"
+        },
+        {
+          "date": "2023-03-28",
+          "adjusted_close": 0.4,
+          "source": "tiingo"
+        }
+      ]
+    }
+  ],
+  "factor_daily_range": [
+    "1926-07-01",
+    "2026-10-30"
+  ],
+  "factor_monthly_range": [
+    "1963-07-01",
+    "2026-10-01"
+  ],
+  "momentum_range": [
+    "1927-01-01",
+    "2026-10-01"
+  ],
+  "missing_spy_calendar_rf_days": 0,
+  "extra_rf_calendar_days": 0,
+  "extra_rf_calendar_examples": [],
+  "missing_rf_examples": [],
+  "missing_ff5_months": [],
+  "missing_momentum_months": [],
+  "rf_monthly_difference_abs_max": 0.0011023115407312498,
+  "rf_monthly_difference_max_month": "2004-08",
+  "rf_monthly_difference_mean": 1.5356421799432818e-05
+}

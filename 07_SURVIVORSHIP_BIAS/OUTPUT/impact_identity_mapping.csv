@@ -1,0 +1,5 @@
+universe,strategy,selected_name_months,without_available_crosswalk,fraction_without_available_crosswalk
+frozen,momentum,28672,26498,0.9241768973214286
+frozen,reversal,29143,26305,0.9026181244209587
+historical,momentum,34840,27099,0.777812858783008
+historical,reversal,34927,26621,0.7621897099665016
