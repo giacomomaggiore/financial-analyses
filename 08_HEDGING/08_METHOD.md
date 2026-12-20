@@ -1,12 +1,12 @@
 # Hedging a European Call: Method and Foundations
 
-This guide explains the pilot in [08_README.MD](./08_README.MD). The executed notebook contains the exploratory results; data provenance, distribution treatment, numerical adequacy and risk-neutral pricing assumptions remain limitations.
+This guide explains the pilot in [08_README.MD](./08_README.MD). Notebook outputs are exploratory and dated; data provenance, distribution treatment, numerical adequacy and risk-neutral pricing assumptions remain limitations.
 
 ### Implemented pilot settings
 
 The notebook matches moments using 48 independent 252-return simulated paths after a 252-day burn-in and common random numbers. It weights moment mismatches by a 12-block historical standard-error approximation, floored at 5% of each target magnitude; block dependence makes this a rough objective scale rather than an inference. Three bounded starting points are compared. The chosen fit depends on simulation and the objective, and the starting-point fits differ.
 
-The learned rules use 2,048 training paths and 512 validation paths. Signature depths 1 and 2 and neural widths 16 and 32 are compared; neural training uses 300 Adam steps at learning rate 0.003, with validation every 10 steps. Training premiums use 512 pricing paths per contract; validation and test premiums use 8,000, and each delta uses 4,000. Pricing uses quarter-day substeps after an initial daily-versus-quarter-day and 1,000-versus-8,000-path check; physical test paths and trading decisions remain daily. The final neural checkpoint in the reproduced run reached the training limit. These choices provide a pilot, not a demonstrated accuracy or convergence guarantee.
+The learned rules use 2,048 training paths and 512 validation paths. Signature depths 1 and 2 and neural widths 16 and 32 are compared; each neural candidate is configured for 1,000 full-batch Adam steps at learning rate 0.003. Training and validation MSE are recorded after each step, while neural checkpoint selection remains every 10 steps. The signature rule is fitted once by least squares; its selected fit's training and validation MSE appear as fixed comparison lines, not an epoch-by-epoch learning history. The best neural validation checkpoint is restored and may occur before step 1,000. In the 2026-12-20 run, depth 2 and width 32 were selected; the selected neural checkpoint was at step 1,000, so optimization may not have converged. Training premiums use 512 pricing paths per contract; validation and test premiums use 8,000, and each delta uses 4,000. Pricing uses quarter-day substeps; physical test paths and trading decisions remain daily. These choices do not establish numerical or optimization convergence.
 
 ## 1. The call and the hedge
 
@@ -46,7 +46,7 @@ Here $v_t$ is variance, $\mu$ is the assumed price drift, $\theta$ is the long-r
 
 Fit physical parameters using the 1993-01-29 to 2019-12-31 SPY sample. Match daily log-return mean and variance, lag-21 squared-return autocovariance, and the lag-21 cross-moment of a return with a future squared return. Fix $\kappa=2$ per year and fit $\mu$, $\theta$, $\xi$, and $\rho$ using constrained parameters and multiple starting points. Compare fitted and historical target moments and check whether repeated fits give materially different parameters. The fixed $\kappa$ is illustrative, not estimated, and four targets do not guarantee stable or unique identification of the remaining parameters. A poor or unstable fit limits any historical conclusion. The notebook records objective weighting, bounds, and fitting budgets.
 
-Simulate variance with full-truncation Euler and update log price, using a simulation time step that may be finer than the daily rebalancing interval. Refine that step to assess discretization error. Initialize simulated variance from a distribution of pre-holdout 21-return rolling estimates and simulate pre-contract history to warm up the estimator; the estimated distribution is a proxy for true variance. The contract's variance after warm-up need not equal its pre-warm-up draw.
+Simulate physical variance with daily full-truncation Euler steps and update log price; risk-neutral pricing uses quarter-day steps. The current notebook does not perform a time-step refinement test. Initialize simulated variance from a distribution of pre-holdout 21-return rolling estimates and simulate pre-contract history to warm up the estimator; the estimated distribution is a proxy for true variance. The contract's variance after warm-up need not equal its pre-warm-up draw.
 
 **Variance is not directly observed in historical prices.** Simulation provides a true model variance state, but replay needs an estimate made only from information available at that date. Even if the Heston model were correct, this estimate could be noisy.
 
@@ -69,7 +69,7 @@ $$
 \widehat C_t=e^{-r(T-t)}\frac{1}{M}\sum_{j=1}^{M}\max(S_T^{(j)}-K,0).
 $$
 
-The initial estimate is the common premium for the strategies on a contract. For simulated contracts, condition it on initial true variance and keep it unchanged in the paired estimated-variance test. For historical contracts, condition it on the initial causal variance estimate. Pricing simulations are separate from the physical-measure paths used for training and evaluation; they must not use future realized test-path shocks. A Monte Carlo premium is an estimate of a model price, not an observed option quote.
+The initial estimate is the common premium for the strategies on a contract. For both simulated and historical contracts, condition it on the initial causal variance estimate. Treating that backward-looking estimate as the model state is a plug-in assumption, not an option-implied calibration. Pricing simulations are separate from the physical-measure paths used for training and evaluation; they must not use future realized test-path shocks. A Monte Carlo premium is an estimate of a model price, not an observed option quote.
 
 ### Monte Carlo Heston delta
 
@@ -79,7 +79,7 @@ $$
 \Delta_t=\frac{\partial C(t,S_t,v_t)}{\partial S_t}.
 $$
 
-As a numerical cross-check at selected states, bump spot by a small amount $\varepsilon$ in both directions, compute a Monte Carlo call price at each bumped spot, and take the difference:
+A possible numerical cross-check is to bump spot by a small amount $\varepsilon$ in both directions, compute a Monte Carlo call price at each bumped spot, and take the difference. The current notebook does not perform this check:
 
 $$
 \widehat\Delta_t=\frac{\widehat C(t,S_t+\varepsilon,v_t)-\widehat C(t,S_t-\varepsilon,v_t)}{2\varepsilon}.
@@ -94,7 +94,7 @@ $$
 \mathbf{1}_{\{S_T^{(j)}>K\}}\frac{S_T^{(j)}}{S_t}.
 $$
 
-The initial MacBook Air M2 pilot compared 1,000 with 8,000 inner paths and daily with quarter-day pricing steps at selected states. The executed exploratory run uses 256 simulated test paths and 4,000 inner paths per delta estimate in small batches. These checks and counts are not precision guarantees. Pricing simulation steps are separate from the daily physical-path and trading frequency. A noisy common premium affects every strategy, while noisy Monte Carlo delta estimates directly affect the delta benchmark. Finite training samples also affect both learned rules.
+An earlier pilot compared 1,000 with 8,000 inner paths and daily with quarter-day pricing steps at selected states; those diagnostics are not part of the current notebook. The current configuration uses 256 simulated test paths and 4,000 inner paths per delta estimate in small batches. These counts are not precision guarantees. Pricing simulation steps are separate from the daily physical-path and trading frequency. A noisy common premium affects every strategy, while noisy Monte Carlo delta estimates directly affect the delta benchmark. Finite training samples also affect both learned rules.
 
 ## 3. Three trading rules
 
@@ -127,23 +127,22 @@ Even with continuous trading, stochastic variance generally leaves risk that sto
 Training a learned hedge is like practicing in a simulator:
 
 1. Use available SPY prices from 1993-01-29 through 2019-12-31 to fit the physical Heston parameters as described above.
-2. Generate simulated paths and train the learned rules using true simulated variance to reduce terminal squared error. Initialize variance and warm up the rolling estimator without looking at holdout outcomes.
+2. Generate simulated paths and train both learned rules using causal rolling variance estimates to reduce terminal squared error. Initialize variance and warm up the rolling estimator without looking at holdout outcomes; latent Heston variance generates prices but is not supplied to the hedge rules.
 3. Fix small candidate sets for signature depth and neural-network settings before selection on separate simulated validation paths, then evaluate on separate simulated test paths. Do not tune on historical outcomes.
 4. Freeze the learned weights, feature scaling, selected settings, calibration and pricing rules before the historical replay.
 
 Frozen rules can still change their stock positions each day in response to new prices and causal variance estimates. Freezing means not changing the learned parameters or tuning choices after seeing holdout results. Historical windows are not training examples in the agreed replay design. The historical holdout runs from 2020-01-02 through 2026-09-30 in the inspected data snapshot. Start on the first holdout session and start each subsequent contract at the previous expiry. The inspected snapshot yields 80 complete 21-return windows and 14 unused return intervals; consecutive windows share an endpoint price but not return intervals.
 
-## 5. Three tests and what they reveal
+## 5. Two tests and what they reveal
 
-1. **Heston with true variance:** evaluate all strategies on new simulated paths, giving each the true simulated variance. This is the controlled full-information comparison.
-2. **Heston with estimated variance:** use the same test paths and frozen rules, but replace true variance with the same causal estimate for every strategy. Keep the initial premium and other contract assumptions unchanged. Comparing with test 1 shows how the rules react to replacing the variance input with an estimate, in this simulation setup.
-3. **Historical replay:** apply the frozen rules, one day at a time, to held-out SPY adjusted-price windows, using a common causal variance estimate. For each synthetic contract, start with the same model premium across strategies, update stock and cash positions, and compare the final hedge value with the synthetic payoff. Use non-overlapping windows.
+1. **Heston simulation:** evaluate all strategies on new simulated paths, using the same causal variance estimate for every strategy and for the initial model premium.
+2. **Historical replay:** apply the frozen rules, one day at a time, to held-out SPY adjusted-price windows, using a common causal variance estimate. For each synthetic contract, start with the same model premium across strategies, update stock and cash positions, and compare the final hedge value with the synthetic payoff. Use non-overlapping windows.
 
 The replay's variance estimate can change as new prices arrive, but it cannot use future prices. Its parameters and any warm-up history must be specified without using holdout outcomes for tuning. Initial premiums can differ between contracts when their starting inputs differ; they must be common to the strategies within each contract.
 
 For intuition, suppose a synthetic contract starts at an adjusted price of USD 100 with a strike of USD 100. If a rule initially holds 0.5 units, it allocates USD 50 to the underlying and puts the remaining premium in the cash account. If that balance is negative, the model assumes borrowing at the same cash rate. The rule rebalances as prices arrive. At expiry, its final portfolio value is compared with the call payoff. This is an illustration, not a chosen contract.
 
-The first two tests help assess the effect of noisy variance information. Comparing them with replay also probes **model-to-history mismatch**: real SPY paths and estimated states may differ from those represented in training. A poor replay result might reflect that mismatch, estimation error, or the rule itself; these tests cannot isolate every cause. Strong replay performance also does not guarantee future performance.
+Comparing simulation with replay probes **model-to-history mismatch**: real SPY paths and estimated states may differ from those represented in training. A poor replay result might reflect that mismatch, estimation error, or the rule itself; these tests cannot isolate every cause or identify the separate effect of replacing true variance with an estimate. Strong replay performance also does not guarantee future performance.
 
 The replay is not quoted-option P&L. Adjusted closes do not contain option prices or observed variance; confirm their source and distribution treatment. They represent an adjusted-price proxy, not necessarily the cash flows from holding actual SPY shares. No transaction costs, spreads, commissions, or taxes are modeled.
 
