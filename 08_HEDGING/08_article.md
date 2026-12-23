@@ -56,7 +56,7 @@ $$
 H = \max(S_T-K, 0).
 $$
 
----
+
 
 Consideriamo ora il punto di vista di un soggetto che vende _(emette)_ una call, ossia riceve una somma in denaro <b>(premio)</b> dal compratore e si impegna, a scadenza $T$, a pagargli la differenza $S_T - K$ quando positiva.<br/>
 Con la somma ricevuta, il venditore deve tuttavia coprirsi: ossia investire i soldi nel sottostante in modo da avere, _in valore atteso,_ i fondi necessari per pagare la differenza di prezzo.
@@ -74,6 +74,7 @@ _Entrando un minimo nei dettagli..._ ciascuna strategia è stata utilizzata per 
 - simulando in modo puramente sintetico i prezzi di un'azione tramite il modello di Heston
 - applicando ai prezzi SPY dal 2020 in avanti le regole apprese su simulazioni calibrate fino al 2019.
 
+Dettagli tecnici ed implementazione disponibili alla <a href="https://github.com/giacomomaggiore/financial-analyses/tree/main/08_HEDGING" target="_blank" rel="noopener noreferrer">repo Github del progetto</a>
 
 ## <b>Delta hedging</b>
 
@@ -165,11 +166,11 @@ Considerando invece i prezzi storici di SPY e 80 contratti, la signature riporta
 | Deep hedging | 1,233% | 0,310% |
 | Signature lineare | 1,053% | 0,600% |
 
-La storia di <a href="https://www.theguardian.com/business/2020/mar/09/global-stock-markets-post-biggest-falls-since-2008-financial-crisis" target="_blank" rel="noopener noreferrer">marzo 2020 </a>in apertura incide tuttavia notevolmente sul confronto: _escludendolo,_ il RMSE sui 79 contratti rimanenti diventa circa 1,020% per Heston, 1,018% per la rete e 1,034% per la signature, riportando la rete a performare meglio rispetto alle tre.
+La storia di <a href="https://www.theguardian.com/business/2020/mar/09/global-stock-markets-post-biggest-falls-since-2008-financial-crisis" target="_blank" rel="noopener noreferrer">marzo 2020 </a> incide tuttavia notevolmente sul confronto: _escludendolo,_ il RMSE sui 79 contratti rimanenti diventa circa 1,020% per Heston, 1,018% per la rete e 1,034% per la signature, riportando la rete a performare meglio rispetto alle tre.
 
 Le strategie differiscono anche nei volumi in cui tradano a mercato: il <b>turnover medio</b> _($\approx$ controvalore totale scambiato normalizzato per $S_0$)_ varia molto per strategia _(Heston: 1,97, rete: 1,76, signature: 1,00)_. In presenza di costi di transazione _(o altri "attriti" dei mercati)_ potrebbe influenzare anche l'hedging error e di conseguenza modificare le performance relative.
 
-La signature in particolare ribilancia ogni giorno come tutte le altre strategie, ma scambia <b>meno controvalore</b>: _da un lato,_ questo potrebbe ridurre i costi, _dall'altro_ comporta un approccio meno reattivo e conservativo: nel gruppo SPY con maggiore varianza iniziale ad esempio, la signature ha il miglior RMSE (1,377%), ma il <b>peggior errore assoluto mediano</b> (0,935%).
+La signature in particolare ribilancia ogni giorno come tutte le altre strategie, ma scambia <b>meno controvalore</b>: _da un lato,_ questo riduce i potenziali costi di transazione, _dall'altro_ comporta un approccio meno reattivo e più "conservativo": nel gruppo SPY con maggiore varianza iniziale ad esempio, la signature ha il miglior RMSE (1,377%), ma il <b>peggior errore assoluto mediano</b> (0,935%).
 
 ![Prezzo normalizzato e posizioni giornaliere nel primo contratto storico sintetico su SPY](./OUTPUT/images/article-spy-first-contract-holdings.png)
 
@@ -186,7 +187,7 @@ Considerando infatti un sottostante più volatile (pick one: <a href="https://ww
 | Signature Tesla | 3,371% | 2,376% |
 | Rete SPY trasferita | 3,749% | 1,735% |
 
-_Non sorprendentemente,_ riaddestrare la rete cambia il confronto: il modello SPY trasferito direttamente su Tesla era ultimo per RMSE, ma rieseguendo il training la rete Tesla supera la signature per tutti i cluster di varianza e si avvicina a Heston.
+_Non sorprendentemente,_ riaddestrare la rete cambia il confronto: il modello SPY trasferito direttamente su Tesla è ultimo per RMSE, ma ri-eseguendo il training la rete Tesla supera la signature per tutti i cluster di varianza e si avvicina a Heston.
 
 Il beneficio proviene principalmente dal fatto che riaddestrare la rete riduce alcuni errori molto grandi _(eventi di coda)_ che restano comunque "gestiti" meglio da Heston _(RMSE 10 punti base più ridotto)._ Rispetto al confronto su SPY, su Tesla il confronto tra rete e signature è più netto: se per SPY la signature aveva miglior RMSE soprattutto grazie ad alcuni episodi estremi, nel secondo caso la rete presenta sia RMSE sia errore assoluto mediano migliori.
 
@@ -197,7 +198,7 @@ Il beneficio proviene principalmente dal fatto che riaddestrare la rete riduce a
 
 ---
 
-## <b>subtitle</b>
+## <b>All models are wrong but some are useful</b>
 
 Partendo da un ombrello e delle schedine, attraversando il Covid e tirando in ballo <a href="https://x.com/elonmusk" target="_blank" rel="noopener noreferrer">Musk... </a>ancora non possiamo trarre conclusioni _(e perché dovremmo?)_
 

@@ -51,6 +51,8 @@ Run [08_main.ipynb](./08_main.ipynb) from the repository root or project directo
 
 The 2026-12-22 audit reconciled the saved historical results and found that the two SPY contracts from 2020-03-04 to 2020-05-04 drive the signature rule's RMSE lead. The neural rule had lower typical absolute error. Start-to-expiry pricing and rebalancing use the same adjusted close as the decision observation; this is a replay convention, not evidence of executable same-close fills. Tesla's asset-specific learned rules now share training paths, while the additional SPY-trained neural replay remains a transfer test; matching the inputs does not isolate model architecture. See [the project log](./NOTES/LOG.md) for checks and limitations.
 
+The notebook shares error-metric calculations across reports and explicitly normalizes neural trading gains and payoff targets by each contract's initial spot. Run `python -m pytest tests/test_hedging.py -q` from the repository root to check price-scale invariance, metric validation, causal signature holdings, and the self-financing cash ledger. These tests load function definitions without executing training or writing research outputs.
+
 ## Deliverables
 
 - **[08_AUDIT_AND_RESULTS.md](./OUTPUT/08_AUDIT_AND_RESULTS.md):** accuracy checks, comparison limits and interpretation of the full-run results.
