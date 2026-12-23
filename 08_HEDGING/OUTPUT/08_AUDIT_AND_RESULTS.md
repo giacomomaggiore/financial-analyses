@@ -1,5 +1,7 @@
 # Hedging notebook: audit and results
 
+**Historical snapshot:** The results below describe the earlier SPY-trained neural transfer to Tesla. The notebook now also trains the neural rule on Tesla-calibrated simulations for the primary Tesla comparison; see the notebook and project log for the newer outputs. This audit has not been rerun for that new comparison.
+
 **22 December 2026. Verdict:** The calculations checked support a descriptive comparison of three specific hedge rules. They do not establish a superior algorithm, an optimal stock hedge, or tradable option P&L. The main limits are unequal training on Tesla, sensitivity to individual contracts on SPY, and unverified model prices and historical inputs.
 
 ## Accuracy, theory and fairness
